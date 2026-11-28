@@ -46,6 +46,13 @@ PORT_MIN, PORT_MAX = 18000, 18999
 MEMOIRE_MO = 1024
 CPUS = "1"
 PROCESSUS = 256
+# Limites d'un service à forte audience : décidées ICI par le Directeur (jamais lues de la déclaration du service, qui ne peut pas s'accorder de ressources). Un service absent de cette table garde les
+# limites ci-dessus. `fichiers` : descripteurs ouverts (une connexion = un descripteur) ; `processus` compte aussi les fils (un fil par connexion active du serveur HTTP).
+LIMITES_PAR_SERVICE = {
+    # pages publiques lues par plus de 10 000 personnes en même temps : mémoire pour les caches de pages et les calculs de fond, fils pour les connexions, descripteurs pour les sockets
+    "git-etat-des-lieux": {"memoire_mo": 8192, "cpus": "4", "processus": 4096, "fichiers": 65536},
+}
+MANDATAIRE_LIMITES = {"memoire": "2048m", "cpus": "2", "processus": 1024, "fichiers": 65536}     # le relais HTTPS tient toutes les connexions des visiteurs (TLS, tampons) : 10 000 connexions et plus
 TMP_MO = 256
 DELAI_SANTE_S = 120          # le service a ce délai pour répondre 200 à /sante après son démarrage
 PAS_SANTE_S = 2
@@ -525,16 +532,25 @@ def fermer_port(hote, port):
         ufw(hote, "delete", "allow", f"{port}/tcp")
 
 
+def limites(projet):
+    """Les limites du conteneur du service : celles par défaut, ou celles que le Directeur a fixées pour ce service (`LIMITES_PAR_SERVICE`)."""
+    res = {"memoire_mo": MEMOIRE_MO, "cpus": CPUS, "processus": PROCESSUS, "fichiers": None}
+    res.update(LIMITES_PAR_SERVICE.get(projet, {}))
+    return res
+
+
 def argv_run(projet, image, port, declaration, uid, gid, racine):
     service = Service(racine, projet)
+    lim = limites(projet)
     return ["run", "-d", "--name", nom_conteneur(projet),
             "--restart", "unless-stopped",
             "--read-only", "--tmpfs", f"/tmp:rw,noexec,nosuid,nodev,size={TMP_MO}m",
             "-v", f"{service.chemin('data')}:{DONNEES}:rw",
             "--user", f"{uid}:{gid}",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-            "--memory", f"{MEMOIRE_MO}m", "--memory-swap", f"{MEMOIRE_MO}m", "--cpus", CPUS,
-            "--pids-limit", str(PROCESSUS),
+            "--memory", f"{lim['memoire_mo']}m", "--memory-swap", f"{lim['memoire_mo']}m", "--cpus", str(lim["cpus"]),
+            "--pids-limit", str(lim["processus"]),
+            *(["--ulimit", f"nofile={lim['fichiers']}:{lim['fichiers']}"] if lim["fichiers"] else []),
             "--log-opt", "max-size=10m", "--log-opt", "max-file=3",
             "--label", f"myiafactory.service={projet}",
             "--env-file", str(service.chemin("env")),
@@ -821,7 +837,8 @@ def _argv_mandataire(dossier):
             "--read-only", "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m",
             "--cap-drop", "ALL", "--cap-add", "NET_BIND_SERVICE", "--cap-add", "DAC_OVERRIDE",
             "--security-opt", "no-new-privileges",
-            "--memory", "256m", "--cpus", "1", "--pids-limit", "128",
+            "--memory", MANDATAIRE_LIMITES["memoire"], "--cpus", MANDATAIRE_LIMITES["cpus"], "--pids-limit", str(MANDATAIRE_LIMITES["processus"]),
+            "--ulimit", f"nofile={MANDATAIRE_LIMITES['fichiers']}:{MANDATAIRE_LIMITES['fichiers']}",
             "-v", f"{d}/Caddyfile:/etc/caddy/Caddyfile:ro", "-v", f"{d}/data:/data", "-v", f"{d}/config:/config",
             MANDATAIRE_IMAGE]
 

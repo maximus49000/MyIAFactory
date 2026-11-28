@@ -282,6 +282,25 @@ class TestDeploiement(Base):
             for f in ("jeton", "env", "secrets.json"):
                 self.assertEqual((self.racine / "fm-stats" / f).stat().st_mode & 0o777, 0o600)
 
+    def test_limites_par_defaut_et_service_a_forte_audience(self):
+        defaut = S.limites("fm-stats")
+        self.assertEqual((defaut["memoire_mo"], defaut["cpus"], defaut["processus"], defaut["fichiers"]), (1024, "1", 256, None))
+        argv = S.argv_run("fm-stats", "image", 18001, {"port_interne": 8080}, 1000, 1000, self.racine)
+        self.assertIn("--memory 1024m", " ".join(argv))
+        self.assertNotIn("--ulimit", argv)                                           # les autres services : rien de plus qu'avant
+        grand = S.argv_run("git-etat-des-lieux", "image", 18002, {"port_interne": 8080}, 1000, 1000, self.racine)
+        joint = " ".join(grand)
+        for attendu in ("--memory 8192m", "--memory-swap 8192m", "--cpus 4", "--pids-limit 4096", "--ulimit nofile=65536:65536"):
+            self.assertIn(attendu, joint)
+        for interdit in ("--privileged", "docker.sock"):
+            self.assertNotIn(interdit, joint)
+        self.assertIn("--cap-drop ALL", joint)                                       # le durcissement reste entier
+
+    def test_le_mandataire_tient_les_connexions_de_dizaines_de_milliers_de_visiteurs(self):
+        joint = " ".join(S._argv_mandataire("/x"))
+        for attendu in ("--memory 2048m", "--cpus 2", "--pids-limit 1024", "--ulimit nofile=65536:65536", "--cap-drop ALL"):
+            self.assertIn(attendu, joint)
+
     def test_refus_sous_root(self):
         self.preparer()
         code, rep, _ = self.appeler("deployer", "fm-stats", COMMIT, uid=0)

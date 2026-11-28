@@ -53,7 +53,7 @@ class Mandataire(Base):
         self.appeler("mandataire", "fm-stats", DOMAINE)
         argv = " ".join(self.hote.conteneurs[S.MANDATAIRE_NOM]["argv"])
         for attendu in ("--read-only", "--cap-drop ALL", "--cap-add NET_BIND_SERVICE", "--cap-add DAC_OVERRIDE", "--security-opt no-new-privileges",
-                        "--memory 256m", "--pids-limit 128", "--network host", "--restart unless-stopped"):
+                        "--memory 2048m", "--pids-limit 1024", "--ulimit nofile=65536:65536", "--network host", "--restart unless-stopped"):
             self.assertIn(attendu, argv)
         self.assertNotIn("--privileged", argv)
         self.assertNotIn("docker.sock", argv)

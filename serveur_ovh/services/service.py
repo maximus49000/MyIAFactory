@@ -51,6 +51,8 @@ PROCESSUS = 256
 LIMITES_PAR_SERVICE = {
     # pages publiques lues par plus de 10 000 personnes en même temps : mémoire pour les caches de pages et les calculs de fond, fils pour les connexions, descripteurs pour les sockets
     "git-etat-des-lieux": {"memoire_mo": 8192, "cpus": "4", "processus": 4096, "fichiers": 65536},
+    # service de génération 3D sur processeur : FLUX schnell Q4_0 (environ 13 à 15 Go) + le service + les fils de TripoSR ; 6 processeurs sur 12 pour ne pas ralentir FM_Stats ; décidé par le Directeur le 2026-12-02 (docs/superpowers/specs/2026-12-02-generation-3d-locale-design.md)
+    "generation-3d": {"memoire_mo": 28672, "cpus": "6", "processus": 1024, "fichiers": None},
 }
 MANDATAIRE_LIMITES = {"memoire": "2048m", "cpus": "2", "processus": 1024, "fichiers": 65536}     # le relais HTTPS tient toutes les connexions des visiteurs (TLS, tampons) : 10 000 connexions et plus
 TMP_MO = 256

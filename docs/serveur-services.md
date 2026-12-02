@@ -116,7 +116,7 @@ reste prêt à repartir jusqu'au succès. La haute disponibilité est un non-but
 -v ~/services/<projet>/data:/data:rw --user <uid>:<gid de l'hôte> --cap-drop ALL --security-opt no-new-privileges
 --memory 1024m --memory-swap 1024m --cpus 1 --pids-limit 256 --log-opt max-size=10m --log-opt max-file=3
 --label myiafactory.service=<projet> --env-file ~/services/<projet>/env -p <port>:<port_interne> <image>`.
-Ni `--privileged`, ni socket Docker, ni autre volume. Les limites sont fixes : la déclaration ne peut pas les changer.
+Ni `--privileged`, ni socket Docker, ni autre volume. Les limites sont fixes : la déclaration ne peut pas les changer. Les limites propres à un service sont listées dans `LIMITES_PAR_SERVICE` (`serveur_ovh/services/service.py`, décidées par le Directeur) : aujourd'hui `git-etat-des-lieux` et `generation-3d`.
 
 ## Les commandes
 

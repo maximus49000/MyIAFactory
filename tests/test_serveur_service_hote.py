@@ -305,6 +305,13 @@ class TestDeploiement(Base):
         defaut = S.limites("fm-stats")
         self.assertEqual((defaut["memoire_mo"], defaut["cpus"], defaut["processus"]), (1024, "1", 256))
 
+    def test_generation_musique_a_ses_limites(self):
+        self.assertEqual(S.limites("generation-musique"), {"memoire_mo": 16384, "cpus": "6", "processus": 1024, "fichiers": None})
+        joint = " ".join(S.argv_run("generation-musique", "image", 18004, {"port_interne": 8080}, 1000, 1000, self.racine))
+        for attendu in ("--memory 16384m", "--memory-swap 16384m", "--cpus 6", "--pids-limit 1024"):
+            self.assertIn(attendu, joint)
+        self.assertNotIn("--ulimit", joint)
+
     def test_le_mandataire_tient_les_connexions_de_dizaines_de_milliers_de_visiteurs(self):
         joint = " ".join(S._argv_mandataire("/x"))
         for attendu in ("--memory 2048m", "--cpus 2", "--pids-limit 1024", "--ulimit nofile=65536:65536", "--cap-drop ALL"):

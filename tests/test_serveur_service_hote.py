@@ -296,6 +296,15 @@ class TestDeploiement(Base):
             self.assertNotIn(interdit, joint)
         self.assertIn("--cap-drop ALL", joint)                                       # le durcissement reste entier
 
+    def test_generation_3d_a_ses_limites_et_les_autres_gardent_les_defauts(self):
+        self.assertEqual(S.limites("generation-3d"), {"memoire_mo": 28672, "cpus": "6", "processus": 1024, "fichiers": None})
+        joint = " ".join(S.argv_run("generation-3d", "image", 18003, {"port_interne": 8080}, 1000, 1000, self.racine))
+        for attendu in ("--memory 28672m", "--memory-swap 28672m", "--cpus 6", "--pids-limit 1024"):
+            self.assertIn(attendu, joint)
+        self.assertNotIn("--ulimit", joint)
+        defaut = S.limites("fm-stats")
+        self.assertEqual((defaut["memoire_mo"], defaut["cpus"], defaut["processus"]), (1024, "1", 256))
+
     def test_le_mandataire_tient_les_connexions_de_dizaines_de_milliers_de_visiteurs(self):
         joint = " ".join(S._argv_mandataire("/x"))
         for attendu in ("--memory 2048m", "--cpus 2", "--pids-limit 1024", "--ulimit nofile=65536:65536", "--cap-drop ALL"):

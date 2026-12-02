@@ -502,6 +502,13 @@ class Simulation:
         pass
 
 
+def fin_de_sortie(erreur, sortie, lignes=15, limite=1500):
+    """Les dernières lignes de la sortie d'une commande qui a échoué (une construction qui échoue doit dire pourquoi)."""
+    brut = "\n".join(x for x in ((erreur or "").strip(), (sortie or "").strip()) if x)
+    fin = " | ".join(ligne.strip() for ligne in brut.splitlines()[-lignes:] if ligne.strip())
+    return fin[-limite:] or "(aucune sortie)"
+
+
 def docker(hote, *args, delai=DELAI_DOCKER_S):
     return hote.lancer(["sudo", "-n", "docker", *args], delai=delai)
 
@@ -677,7 +684,8 @@ def _deployer(service, commit, declaration, hote, simuler, uid, gid, nom, ancien
         if code == 0:
             code, _o, err = docker(hote, "tag", declaration["image"], image)
     if code != 0:
-        raise Echec(f"Construction de l'image impossible (code {code}) : le service en place n'est pas touché.")
+        raise Echec(f"Construction de l'image impossible (code {code}) : le service en place n'est pas touché. "
+                    f"Fin de la sortie de docker : {fin_de_sortie(err, _o)}")
 
     # 3. Bascule : l'ancien est arrêté et GARDÉ (jamais deux instances sur /data), le nouveau prend le port.
     if s_existe:

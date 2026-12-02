@@ -389,7 +389,16 @@ class TestDeploiement(Base):
         self.hote.echec_construction = True
         code, rep, _ = self.appeler("deployer", "fm-stats", COMMIT_B)
         self.assertEqual(code, 1, rep)
+        self.assertIn("build échoué", str(rep))          # la cause de l'échec est dite, pas seulement le code
         self.assertTrue(self.hote.conteneurs["svc-fm-stats"]["en_marche"])
+
+    def test_fin_de_sortie_borne_et_garde_la_fin(self):
+        sortie = "\n".join(f"ligne {i}" for i in range(100))
+        fin = S.fin_de_sortie(sortie, "")
+        self.assertTrue(fin.endswith("ligne 99"))
+        self.assertNotIn("ligne 10 ", fin + " ")
+        self.assertEqual(S.fin_de_sortie("", ""), "(aucune sortie)")
+        self.assertLessEqual(len(S.fin_de_sortie("x" * 5000, "")), 1500)
 
     def test_idempotent(self):
         self.preparer()

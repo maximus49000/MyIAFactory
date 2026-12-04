@@ -55,6 +55,8 @@ LIMITES_PAR_SERVICE = {
     "generation-3d": {"memoire_mo": 28672, "cpus": "6", "processus": 1024, "fichiers": None},
     # service de chanson sur processeur (ACE-Step 1.5 : modèle de langage 1,7 B + DiT turbo, environ 5,6 Go de poids) ; 16 Go (à mesurer à la première chanson), 6 processeurs sur 12 pour ne pas ralentir FM_Stats ; décidé par le Directeur le 2026-12-02 (docs/superpowers/specs/2026-12-02-generation-musique-design.md)
     "generation-musique": {"memoire_mo": 16384, "cpus": "6", "processus": 1024, "fichiers": None},
+    # service d'émissions de radio personnelles préparées chaque nuit (texte Opus, voix Pocket TTS sur processeur) : environ 1 Go par instance de voix, 3 instances au plus ; 4 processeurs sur 12 pour ne pas ralentir FM_Stats ; valeurs PROVISOIRES issues de l'essai de voix (tâche 1), à réviser à la tâche 7 ; décidé par le Directeur le 2026-12-04 (docs/superpowers/specs/2026-12-03-emission-du-trajet-design.md)
+    "emission-trajet": {"memoire_mo": 8192, "cpus": "4", "processus": 1024, "fichiers": None},
 }
 MANDATAIRE_LIMITES = {"memoire": "2048m", "cpus": "2", "processus": 1024, "fichiers": 65536}     # le relais HTTPS tient toutes les connexions des visiteurs (TLS, tampons) : 10 000 connexions et plus
 TMP_MO = 256

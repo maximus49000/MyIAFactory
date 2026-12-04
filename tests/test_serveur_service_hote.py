@@ -312,6 +312,13 @@ class TestDeploiement(Base):
             self.assertIn(attendu, joint)
         self.assertNotIn("--ulimit", joint)
 
+    def test_emission_trajet_a_ses_limites(self):
+        self.assertEqual(S.limites("emission-trajet"), {"memoire_mo": 8192, "cpus": "4", "processus": 1024, "fichiers": None})
+        joint = " ".join(S.argv_run("emission-trajet", "image", 18003, {"port_interne": 8080}, 1000, 1000, self.racine))
+        for attendu in ("--memory 8192m", "--memory-swap 8192m", "--cpus 4", "--pids-limit 1024"):
+            self.assertIn(attendu, joint)
+        self.assertNotIn("--ulimit", joint)
+
     def test_le_mandataire_tient_les_connexions_de_dizaines_de_milliers_de_visiteurs(self):
         joint = " ".join(S._argv_mandataire("/x"))
         for attendu in ("--memory 2048m", "--cpus 2", "--pids-limit 1024", "--ulimit nofile=65536:65536", "--cap-drop ALL"):

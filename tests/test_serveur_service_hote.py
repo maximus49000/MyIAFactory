@@ -556,5 +556,134 @@ class TestGestion(Base):
         self.assertNotIn(["sudo", "-n", "ufw", "delete", "allow", "22/tcp"], self.hote.appels)
 
 
+class TestAbonnement(Base):
+    """Option `abonnement` : le jeton de l'abonnement du serveur monté en lecture seule, avec l'accord du Directeur."""
+    JETON_ABO = "jeton-abonnement-factice-A1b2C3d4E5f6G7h8I9j0"       # valeur d'essai fabriquée, jamais un vrai jeton
+
+    def declarer(self, **plus):
+        return _sources(dict(DECLARATION, abonnement=True, **plus))
+
+    def poser_jeton_abo(self, texte=None, mode=0o600):
+        d = self.racine.parent / "agent-identifiants"
+        d.mkdir(exist_ok=True)
+        os.chmod(d, 0o700)
+        f = d / "jeton"
+        f.write_text((texte or self.JETON_ABO) + "\n", "utf-8")
+        os.chmod(f, mode)
+        return f
+
+    def accorder(self, oui=True):
+        code, rep, _ = self.appeler("accord-abonnement", "fm-stats", entree=b"oui" if oui else b"non")
+        self.assertEqual(code, 0, rep)
+
+    def deployer(self, sources=None):
+        self.preparer(sources=sources or self.declarer())
+        return self.appeler("deployer", "fm-stats", COMMIT)
+
+    def test_declaration_booleen_seulement(self):
+        d = S.valider_declaration(json.dumps(dict(DECLARATION, abonnement=True)).encode())
+        self.assertIs(d["abonnement"], True)
+        self.assertIs(S.valider_declaration(json.dumps(DECLARATION).encode())["abonnement"], False)
+        for v in ("oui", 1, None, ["x"]):
+            with self.subTest(v=v), self.assertRaises(S.Refus):
+                S.valider_declaration(json.dumps(dict(DECLARATION, abonnement=v)).encode())
+
+    def test_sans_option_rien_n_est_monte(self):
+        self.poser_jeton_abo()
+        self.accorder()
+        self.preparer()
+        code, rep, _ = self.appeler("deployer", "fm-stats", COMMIT)
+        self.assertEqual(code, 0, rep)
+        joint = " ".join(self.hote.conteneurs["svc-fm-stats"]["argv"])
+        self.assertNotIn("agent-identifiants", joint)
+        self.assertNotIn("/run/identifiants", joint)
+
+    def test_sans_accord_refuse_avant_toute_commande(self):
+        self.poser_jeton_abo()
+        code, rep, texte = self.deployer()
+        self.assertEqual(code, 2, rep)
+        self.assertIn("accord", rep["detail"])
+        self.assertEqual(self.hote.appels, [])
+        self.assertNotIn(self.JETON_ABO, texte)
+
+    def test_accord_retire_refuse_de_nouveau(self):
+        self.poser_jeton_abo()
+        self.accorder()
+        self.accorder(False)
+        code, rep, _ = self.deployer()
+        self.assertEqual(code, 2, rep)
+
+    def test_accord_hostile_refuse(self):
+        code, rep, _ = self.appeler("accord-abonnement", "fm-stats", entree=b"peut-etre")
+        self.assertEqual(code, 2, rep)
+
+    def test_jeton_absent_ou_mal_forme_refuse(self):
+        self.accorder()
+        code, rep, _ = self.deployer()
+        self.assertEqual(code, 2, rep)
+        self.assertIn("abonnement", rep["detail"])
+        self.poser_jeton_abo("trop court !")
+        code, rep, texte = self.appeler("deployer", "fm-stats", COMMIT)
+        self.assertEqual(code, 2, rep)
+        self.assertNotIn("trop court", texte)
+        self.assertEqual(self.hote.appels, [])
+
+    @unittest.skipUnless(hasattr(os, "getuid"), "droits POSIX")
+    def test_fichier_lisible_par_d_autres_refuse(self):
+        self.poser_jeton_abo(mode=0o644)
+        self.accorder()
+        code, rep, _ = self.deployer()
+        self.assertEqual(code, 2, rep)
+
+    def test_lien_refuse(self):
+        reel = self.racine.parent / "ailleurs"
+        reel.write_text(self.JETON_ABO + "\n", "utf-8")
+        d = self.racine.parent / "agent-identifiants"
+        d.mkdir()
+        try:
+            os.symlink(reel, d / "jeton")
+        except (OSError, NotImplementedError):
+            self.skipTest("liens symboliques indisponibles")
+        self.accorder()
+        code, rep, _ = self.deployer()
+        self.assertEqual(code, 2, rep)
+
+    def test_monte_en_lecture_seule_sans_valeur_dans_les_arguments(self):
+        f = self.poser_jeton_abo()
+        self.accorder()
+        code, rep, texte = self.deployer()
+        self.assertEqual(code, 0, rep)
+        argv = self.hote.conteneurs["svc-fm-stats"]["argv"]
+        self.assertIn(f"{f}:/run/identifiants/jeton:ro", argv)
+        self.assertNotIn("-e", argv)
+        self.assertFalse(any(self.JETON_ABO in a for a in argv))
+        self.assertNotIn(self.JETON_ABO, (self.racine / "fm-stats" / "env").read_text("utf-8"))
+        self.assertNotIn(self.JETON_ABO, texte)
+        _c, etat, _ = self.appeler("etat", "fm-stats")
+        self.assertIs(etat["abonnement"], True)
+
+    def test_journal_et_sorties_masquent_la_valeur_et_ses_alignements(self):
+        import base64
+        self.poser_jeton_abo()
+        self.accorder()
+        self.deployer()
+        brut = self.JETON_ABO
+        morceaux = [brut] + [base64.b64encode(b"A" * k + brut.encode()).decode()[4:-4] for k in range(3)]
+        self.hote.journaux["svc-fm-stats"] = "\n".join(f"ligne {i} {m} fin" for i, m in enumerate(morceaux))
+        code, rep, texte = self.appeler("journal", "fm-stats")
+        self.assertEqual(code, 0, rep)
+        for m in morceaux:
+            self.assertNotIn(m, texte)
+        self.assertIn(S.MASQUE, texte)
+
+    def test_supprimer_retire_l_accord(self):
+        self.poser_jeton_abo()
+        self.accorder()
+        self.deployer()
+        self.appeler("supprimer", "fm-stats")
+        self.assertFalse((self.racine / "fm-stats" / "abonnement.accord").exists())
+        self.assertTrue((self.racine.parent / "agent-identifiants" / "jeton").exists())     # le jeton du serveur reste
+
+
 if __name__ == "__main__":
     unittest.main()

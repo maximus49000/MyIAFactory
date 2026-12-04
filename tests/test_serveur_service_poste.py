@@ -166,6 +166,50 @@ class TestDeploiement(Base):
         self.assertEqual(code, 1)
         self.assertEqual(rep["statut"], "retour_arriere")
 
+    JETON_ABO = "jeton-abonnement-factice-A1b2C3d4E5f6G7h8I9j0"
+
+    def declarer_abonnement(self):
+        (self.projet / ".factory" / "service.json").write_text(json.dumps(dict(DECLARATION, abonnement=True)), "utf-8")
+        _git("-c", "user.email=test@exemple.test", "-c", "user.name=t", "commit", "-q", "-am", "abonnement", cwd=self.projet)
+        d = self.ssh.racine.parent / "agent-identifiants"
+        d.mkdir(exist_ok=True)
+        os.chmod(d, 0o700)
+        (d / "jeton").write_text(self.JETON_ABO + "\n", "utf-8")
+        os.chmod(d / "jeton", 0o600)
+
+    def accorder_abonnement(self, oui=True):
+        d = {"deport": {"lieux": {"service": "serveur"}}}
+        if oui:
+            d["deport"]["lieux"]["service-abonnement"] = "serveur"
+        self.reglages.write_text(json.dumps(d), "utf-8")
+
+    def test_abonnement_sans_accord_rien_ne_part(self):
+        self.declarer_abonnement()
+        code, rep = ss.deployer(self.projet, **self.k())
+        self.assertEqual(code, 2, rep)
+        self.assertIn("accord", rep["detail"])
+        self.assertFalse(any("recevoir" in c or "deployer" in c for c in self.ssh.commandes))     # ni sources ni déploiement
+
+    def test_abonnement_avec_accord_monte_le_fichier_sans_la_valeur(self):
+        self.declarer_abonnement()
+        self.accorder_abonnement()
+        code, rep = self.deployer()
+        self.assertEqual(code, 0, rep)
+        argv = self.ssh.hote.conteneurs["svc-fm-stats"]["argv"]
+        self.assertTrue(any(a.endswith(":/run/identifiants/jeton:ro") for a in argv))
+        tout = json.dumps(rep) + (self.dossier / "services.json").read_text("utf-8") + " ".join(self.ssh.commandes)
+        self.assertNotIn(self.JETON_ABO, tout)
+        self.assertFalse(any(self.JETON_ABO.encode() in e for e in self.ssh.entrees))
+
+    def test_accord_retire_au_bureau_retire_au_serveur(self):
+        self.declarer_abonnement()
+        self.accorder_abonnement()
+        self.assertEqual(self.deployer()[0], 0)
+        self.accorder_abonnement(False)
+        code, rep = ss.deployer(self.projet, **self.k())
+        self.assertEqual(code, 2, rep)             # refusé au poste ; le « non » part quand même au serveur
+        self.assertFalse((self.ssh.racine / "fm-stats" / "abonnement.accord").exists())
+
     def test_serveur_injoignable(self):
         self.secrets()
         self.ssh.injoignable = True

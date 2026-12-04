@@ -44,6 +44,7 @@ puis au serveur (même code : le script hôte) ; toute autre clé est refusée, 
 | `port_interne` | entier de 1024 à 65535 (le service tourne sans privilège) |
 | `sante` | chemin comme `/sante` (par défaut `/sante`) ; public, sans jeton |
 | `donnees` | `/data` seulement (le volume du service) |
+| `abonnement` | `true` ou `false` (défaut `false`) : **option** pour que le service lise le jeton de l'abonnement du serveur (voir « Le jeton de l'abonnement »). Refusée sans l'accord du Directeur |
 | `variables`, `secrets` | 32 **noms** au plus chacun : `[A-Z][A-Z0-9_]{0,63}`, sans doublon, jamais le même nom dans les deux ; noms réservés refusés (`PATH`, `HOME`…, et les préfixes `SERVICE_`, `MYIAFACTORY_`, `LD_`, `DOCKER_`, `PYTHON`, `NODE_OPTIONS`, `JAVA_TOOL_OPTIONS`) |
 
 Fichier de 16 Ko au plus, UTF-8, jamais un lien.
@@ -66,6 +67,35 @@ Fichier de 16 Ko au plus, UTF-8, jamais un lien.
   terminal, `py -3.12 lancer.py service secrets CLE_API_EXEMPLE --dossier <projet>` (saisie sans écho, refusée sans terminal).
   L'écran ne montre que **présent / absent** par nom.
 
+## Le jeton de l'abonnement (option `abonnement`)
+
+Un service qui génère des textes avec Claude (ex. `emission-trajet`) utilise **l'accès déjà branché au bureau** (l'abonnement), pas une clé d'API :
+le jeton que le Directeur a enregistré une fois sur le serveur pour les agents (`~/agent-identifiants/jeton`, voir
+[`serveur-agents.md`](serveur-agents.md), « Connexion à l'abonnement »). Cette option est **désactivée par défaut** et ne vaut que si **toutes** ces conditions sont réunies :
+
+1. **Le service la déclare** : `"abonnement": true` dans `.factory/service.json`.
+2. **Le Directeur l'a accordée** pour ce projet : ligne « Service : jeton de l'abonnement » des réglages du projet (bureau, page Réglages) sur **serveur**
+   (`deport.lieux.service-abonnement = "serveur"`, lue dans les réglages ENREGISTRÉS du projet comme l'accord « Service permanent » ; jamais dans un fichier du projet).
+   Sans accord, `deployer` est **refusé** (code 2) au poste avant l'envoi des sources, et au serveur avant toute commande `docker`.
+3. **Le serveur a le jeton** : fichier ordinaire (jamais un lien) en 0600 dans `~/agent-identifiants` en 0700, d'une ligne bien formée ; sinon refus qui dit quoi faire, sans jamais citer le contenu.
+
+**Comment.** Le fichier est monté **en lecture seule** à `/run/identifiants/jeton` (`-v ~/agent-identifiants/jeton:/run/identifiants/jeton:ro`), comme dans les conteneurs d'agent ;
+le service y lit la valeur et la pose dans `CLAUDE_CODE_OAUTH_TOKEN` pour son appel à `claude -p` (et lui seul). Ni `-e`, ni `--env-file`, ni argument : la **valeur** ne passe jamais
+par le poste, le dépôt, `docker inspect` ni une ligne de commande. Le poste ne fait que dire au serveur « accord oui/non » (commande `accord-abonnement`, **à chaque déploiement**, pour qu'un accord retiré soit retiré) ;
+le serveur ne s'accorde jamais ce droit lui-même d'après la déclaration (qui est une donnée du projet, donc hostile).
+
+**Masquage.** Le script hôte masque (`***masqué***`), dans toute sortie (`journal`, `etat`, erreurs), la valeur du jeton de l'abonnement **et ses trois alignements en base64** (comme le contrôle du secret des agents),
+dès que le fichier existe. `etat` indique seulement `abonnement: true/false`.
+
+**Le risque, dit franchement.** Un service qui a le jeton **peut l'exfiltrer** (l'envoyer sur Internet, l'écrire dans ses données, le mettre dans un journal sous une forme que le masquage ne reconnaît pas) :
+le conteneur a un réseau sortant. Comme pour un agent, le jeton est lisible par le code du service. C'est pourquoi : l'option est **opt-in par service** et **accordée par le Directeur, projet par projet** ;
+**le code du service est le nôtre** (écrit par nos agents, revu avant livraison) ; aucun service tiers ni image non maîtrisée ne doit la recevoir. Le jeton donne accès à l'abonnement du Directeur : à révoquer si un doute existe (`bash enregistrer_jeton.sh` pour le remplacer).
+
+**À savoir.**
+- Retirer l'accord n'arrête pas un conteneur en marche : le déploiement suivant est refusé (la déclaration du commit le demande encore) et l'**ancienne version, qui a le montage, reste en place** ; pour couper l'accès tout de suite : `service arreter` ou `supprimer` (qui retire l'accord posé).
+- Le jeton remplacé sur le serveur (nouveau fichier) n'est vu par un conteneur en marche qu'après `service redemarrer`.
+- Les appels de génération consomment le **quota de l'abonnement** (partagé avec les agents), pas une facture à l'API.
+
 ## Où se trouve quoi
 
 Sur le serveur (utilisateur ordinaire, jamais root) :
@@ -79,6 +109,7 @@ Sur le serveur (utilisateur ordinaire, jamais root) :
     sources/<commit>/                          les fichiers du commit livré (le courant et le précédent sont gardés)
     data/                                      0700, monté en /data : les données du service (gardées même à « supprimer »)
     jeton                                      0600 : le jeton d'accès (32 octets aléatoires, base64 URL)
+    abonnement.accord                          0600 : l'accord du Directeur pour l'option « abonnement » (posé/retiré à chaque déploiement)
     secrets.json, variables.json               0600 : valeurs posées par le poste
     env                                        0600 : le fichier --env-file du conteneur (jeton, variables, secrets)
     .deploiement                               verrou : un seul déploiement à la fois par projet
@@ -116,7 +147,7 @@ reste prêt à repartir jusqu'au succès. La haute disponibilité est un non-but
 -v ~/services/<projet>/data:/data:rw --user <uid>:<gid de l'hôte> --cap-drop ALL --security-opt no-new-privileges
 --memory 1024m --memory-swap 1024m --cpus 1 --pids-limit 256 --log-opt max-size=10m --log-opt max-file=3
 --label myiafactory.service=<projet> --env-file ~/services/<projet>/env -p <port>:<port_interne> <image>`.
-Ni `--privileged`, ni socket Docker, ni autre volume. Les limites sont fixes : la déclaration ne peut pas les changer. Les limites propres à un service sont listées dans `LIMITES_PAR_SERVICE` (`serveur_ovh/services/service.py`, décidées par le Directeur) : aujourd'hui `git-etat-des-lieux`, `generation-3d`, `generation-musique` et `emission-trajet` (8 Go, 4 processeurs, 1024 processus : provisoire, à réviser avec la voix).
+Ni `--privileged`, ni socket Docker, ni autre volume (sauf, avec l'option `abonnement` accordée, le fichier du jeton de l'abonnement en lecture seule, voir plus haut). Les limites sont fixes : la déclaration ne peut pas les changer. Les limites propres à un service sont listées dans `LIMITES_PAR_SERVICE` (`serveur_ovh/services/service.py`, décidées par le Directeur) : aujourd'hui `git-etat-des-lieux`, `generation-3d`, `generation-musique` et `emission-trajet` (8 Go, 4 processeurs, 1024 processus : provisoire, à réviser avec la voix).
 
 ## Les commandes
 
@@ -140,6 +171,7 @@ appelée par un agent (variable `MYIAFACTORY_AGENT` posée) ; **75** déploiemen
 | `arreter` | `docker stop` (le service reste arrêté : `unless-stopped`) et **retrait de la seule règle** du port |
 | `supprimer` | conteneurs, images, règle, port, sources, jeton, secrets et variables retirés ; **les données sont gardées** |
 | `jeton` | la seule commande qui rend le jeton (pour le coffre du poste) |
+| `accord-abonnement` | entrée standard `oui` ou `non` : pose ou retire l'accord du Directeur pour le jeton de l'abonnement (envoyée par le poste à chaque déploiement) |
 
 Toutes acceptent `--simuler` au serveur : aucune commande `docker`, `ufw` ni `sudo`, aucun fichier écrit, le plan rendu
 dans `commandes`.
@@ -165,6 +197,7 @@ enregistré qui déclare un service, jamais un chemin. Les actions tournent dans
   conteneur par `--env-file`. Toute sortie du script hôte est masquée (jeton et secrets connus remplacés).
 - Un seul port, dans la plage **18000-18999**, une seule règle `ufw` par service ; un port hors plage n'est jamais touché ;
   la règle SSH n'est jamais touchée.
+- **Le jeton de l'abonnement** n'est monté que pour un service qui le déclare ET que le Directeur a accordé (voir plus haut) ; sa valeur est masquée dans toute sortie ; un service qui le lit peut l'exfiltrer.
 - L'image est construite **au serveur** depuis les fichiers du commit livré (git archive).
 - **Les agents** : `etat` et `journal` seulement ; les autres commandes refusent quand `MYIAFACTORY_AGENT` est posé ;
   `deporter service` n'accepte que `etat` et `journal`.
@@ -205,3 +238,4 @@ Vérifié seulement par simulation (faux docker, faux ufw, faux SSH, vrai script
 - la règle ufw réelle et son interaction avec Docker (voir les limites) ;
 - le déclenchement par le moteur après une vraie livraison (le commit pris est HEAD du projet à la fin de la livraison) ;
 - la zone Services dans un vrai navigateur (copie du jeton par le presse-papiers).
+- l'option `abonnement` : le montage réel du fichier du jeton sous `--read-only` avec l'utilisateur de l'hôte, et un vrai appel `claude -p` depuis un conteneur de service (jamais essayés).

@@ -6,6 +6,8 @@ Le poste dépose ce fichier dans ~/myiafactory/serveur_ovh/services/service.py, 
 
   service.py recevoir <projet> <commit>      stdin : archive tar des sources du commit (git archive) ; liens refusés
   service.py poser-variables <projet>        stdin : {"NOM": "valeur"} (valeurs non secrètes)
+  service.py accord-abonnement <projet>      stdin : « oui » ou « non » : l'accord du Directeur (lu au bureau par le poste) pour que
+                                             ce service monte le jeton de l'abonnement du serveur (option « abonnement »)
   service.py poser-secrets <projet>          stdin : {"NOM": "valeur"} (saisis par le Directeur) ; rend les NOMS seuls
   service.py deployer <projet> <commit>      construit, démarre, contrôle la santé et le jeton, bascule ou revient en arrière
   service.py mettre-a-jour <projet> <commit> même chose (nom de la commande du bureau)
@@ -84,11 +86,17 @@ MOTIF_VARIABLE = re.compile(r"[A-Z][A-Z0-9_]{0,63}", re.ASCII)
 # Image : dépôt en minuscules, ÉPINGLÉE par empreinte (jamais une étiquette flottante).
 MOTIF_IMAGE = re.compile(r"[a-z0-9]+([._-][a-z0-9]+)*(\.[a-z0-9-]+)*(:[0-9]{1,5})?(/[a-z0-9]+([._-][a-z0-9]+)*){0,4}"
                          r"(:[A-Za-z0-9_][A-Za-z0-9._-]{0,63})?@sha256:[0-9a-f]{64}", re.ASCII)
-CLES = frozenset({"nom", "image", "dockerfile", "port_interne", "sante", "donnees", "variables", "secrets"})
+CLES = frozenset({"nom", "image", "dockerfile", "port_interne", "sante", "donnees", "variables", "secrets", "abonnement"})
 RESERVEES = frozenset({"PATH", "HOME", "USER", "HOSTNAME", "SHELL", "PWD", "TERM", "LANG", "TZ"})
 PREFIXES_RESERVES = ("SERVICE_", "MYIAFACTORY_", "LD_", "DOCKER_", "PYTHON", "NODE_OPTIONS", "JAVA_TOOL_OPTIONS")
 DONNEES = "/data"
-COMMANDES = ("recevoir", "poser-variables", "poser-secrets", "deployer", "mettre-a-jour", "etat", "journal",
+# Option « abonnement » (docs/serveur-services.md) : le jeton de l'abonnement du serveur (~/agent-identifiants/jeton, le même fichier
+# que celui des agents), monté EN LECTURE SEULE dans le conteneur du service qui la déclare ET dont le Directeur a donné l'accord.
+ABONNEMENT_DOSSIER = "agent-identifiants"
+ABONNEMENT_CONTENEUR = "/run/identifiants/jeton"
+ACCORD_ABONNEMENT = "abonnement.accord"
+MOTIF_JETON_ABONNEMENT = re.compile(r"[A-Za-z0-9._-]{20,400}", re.ASCII)
+COMMANDES = ("recevoir", "poser-variables", "poser-secrets", "accord-abonnement", "deployer", "mettre-a-jour", "etat", "journal",
              "redemarrer", "arreter", "supprimer", "jeton", "mandataire", "mandataire-supprimer")
 AVEC_COMMIT = ("recevoir", "deployer", "mettre-a-jour")
 AVEC_DOMAINE = ("mandataire",)
@@ -204,6 +212,10 @@ def valider_declaration(brut):
     sortie["donnees"] = DONNEES
     sortie["variables"] = _noms(d.get("variables"), "variables")
     sortie["secrets"] = _noms(d.get("secrets"), "secrets")
+    abonnement = d.get("abonnement", False)
+    if not isinstance(abonnement, bool):
+        raise Refus("« abonnement » : true ou false (le jeton de l'abonnement du serveur n'est monté que si le Directeur l'a accordé).")
+    sortie["abonnement"] = abonnement
     if set(sortie["variables"]) & set(sortie["secrets"]):
         raise Refus("Un même nom ne peut pas être à la fois variable et secret.")
     return sortie
@@ -306,6 +318,20 @@ def lire_json_local(chemin, defaut):
         return defaut
 
 
+def motifs_abonnement(jeton):
+    """La valeur du jeton de l'abonnement et les morceaux de ses trois alignements en base64 qui ne dépendent que d'elle (comme
+    `motifs_du_jeton` de l'entrée des agents) : un texte qui en contient un est masqué."""
+    if not jeton:
+        return []
+    import base64
+    motifs = [jeton]
+    for k in range(3):
+        b64 = base64.b64encode(b"A" * k + jeton.encode("ascii", "replace")).decode("ascii")
+        if len(b64) > 16:
+            motifs.append(b64[4:-4])
+    return motifs
+
+
 class Service:
     def __init__(self, racine, projet):
         self.racine = Path(racine)
@@ -342,8 +368,21 @@ class Service:
         j = brut.decode("ascii", "replace").strip() if brut else ""
         return j if re.fullmatch(r"[A-Za-z0-9_-]{40,128}", j) else ""
 
+    def fichier_abonnement(self):
+        """Le fichier du jeton de l'abonnement du serveur (celui des agents) : jamais dans le dossier du service."""
+        return self.racine.parent / ABONNEMENT_DOSSIER / "jeton"
+
+    def abonnement_accorde(self):
+        return self.chemin(ACCORD_ABONNEMENT).is_file() and not self.chemin(ACCORD_ABONNEMENT).is_symlink()
+
+    def jeton_abonnement(self):
+        """La valeur du jeton de l'abonnement, pour la seule fin de la MASQUER (jamais rendue, écrite ni passée) ; "" s'il manque."""
+        brut = lire_fichier_sur(self.fichier_abonnement(), 1024)
+        j = brut.decode("ascii", "replace").strip() if brut else ""
+        return j if MOTIF_JETON_ABONNEMENT.fullmatch(j) else ""
+
     def valeurs_a_masquer(self):
-        vals = [str(v) for v in self.secrets().values()] + [self.jeton()]
+        vals = [str(v) for v in self.secrets().values()] + [self.jeton()] + motifs_abonnement(self.jeton_abonnement())
         return sorted({v for v in vals if len(v) >= 4}, key=len, reverse=True)
 
 
@@ -566,6 +605,8 @@ def argv_run(projet, image, port, declaration, uid, gid, racine):
             *(["--ulimit", f"nofile={lim['fichiers']}:{lim['fichiers']}"] if lim["fichiers"] else []),
             "--log-opt", "max-size=10m", "--log-opt", "max-file=3",
             "--label", f"myiafactory.service={projet}",
+            # le jeton de l'abonnement : le FICHIER, en lecture seule, jamais sa valeur (ni -e, ni env-file, ni docker inspect)
+            *(["-v", f"{service.fichier_abonnement()}:{ABONNEMENT_CONTENEUR}:ro"] if declaration.get("abonnement") else []),
             "--env-file", str(service.chemin("env")),
             "-p", f"{port}:{declaration['port_interne']}",
             image]
@@ -597,6 +638,31 @@ def attendre_sante(hote, port, declaration, jeton):
 
 
 # --- Commandes ----------------------------------------------------------------------------------------------------------
+
+def verifier_abonnement(service, declaration):
+    """`Refus` si le service demande le jeton de l'abonnement et que l'accord du Directeur manque ou que le fichier du jeton est
+    absent, un lien, lisible par d'autres ou mal formé. Ne rend ni ne cite jamais le contenu du fichier."""
+    if not declaration.get("abonnement"):
+        return
+    if not service.abonnement_accorde():
+        raise Refus("Ce service demande le jeton de l'abonnement (« abonnement »), et le Directeur n'a pas donné son accord : "
+                    "réglez « Service : jeton de l'abonnement » sur serveur dans les réglages du projet (bureau), puis déployez de nouveau.")
+    f = service.fichier_abonnement()
+    try:
+        info = os.lstat(f)
+        dossier = os.lstat(f.parent)
+    except OSError:
+        info = dossier = None
+    import stat as _stat
+    if info is None or not _stat.S_ISREG(info.st_mode) or not _stat.S_ISDIR(dossier.st_mode):
+        raise Refus("Connexion à l'abonnement absente sur le serveur (~/agent-identifiants/jeton) : le Directeur l'enregistre une fois "
+                    "(docs/serveur-agents.md, « Connexion à l'abonnement »).")
+    if hasattr(os, "getuid") and (info.st_mode & 0o077 or dossier.st_mode & 0o077):
+        raise Refus("Le jeton de l'abonnement est lisible par d'autres utilisateurs (droits 0600 sur le fichier et 0700 sur "
+                    "~/agent-identifiants attendus) : rien n'est monté.")
+    if not service.jeton_abonnement():
+        raise Refus("Le jeton de l'abonnement du serveur est mal formé : à réenregistrer (docs/serveur-agents.md).")
+
 
 def _env(service, declaration, jeton):
     secrets, variables = service.secrets(), service.variables()
@@ -632,6 +698,25 @@ def cmd_poser(service, entree, simuler, fichier, quoi, **_):
                quoi: sorted(tout)}
 
 
+def cmd_accord_abonnement(service, entree, simuler, **_):
+    """Pose (« oui ») ou retire (« non ») l'accord du Directeur pour le jeton de l'abonnement. Le poste ne l'envoie qu'après
+    avoir lu l'accord dans les réglages ENREGISTRÉS du projet au bureau ; le serveur ne lit jamais la déclaration pour s'accorder
+    ce droit. Le jeton déjà monté dans un conteneur en marche n'est retiré qu'au prochain déploiement ou à « supprimer »."""
+    valeur = entree.read(16).decode("ascii", "replace").strip()
+    if valeur not in ("oui", "non"):
+        raise Refus("accord-abonnement : « oui » ou « non » attendu sur l'entrée standard.")
+    if not simuler:
+        if valeur == "oui":
+            ecrire_prive(service.chemin(ACCORD_ABONNEMENT), "oui\n")
+        else:
+            try:
+                service.chemin(ACCORD_ABONNEMENT).unlink()
+            except OSError:
+                pass
+    return 0, {"statut": "simule" if simuler else "ok", "abonnement_accorde": valeur == "oui",
+               "detail": "Accord du jeton de l'abonnement " + ("posé." if valeur == "oui" else "retiré.")}
+
+
 def cmd_deployer(service, commit, hote, simuler, uid, gid, **_):
     if uid == 0:
         raise Refus("Le service ne tourne jamais sous root : lancez le script avec l'utilisateur du serveur.")
@@ -650,6 +735,7 @@ def cmd_deployer(service, commit, hote, simuler, uid, gid, **_):
 
 
 def _deployer(service, commit, declaration, hote, simuler, uid, gid, nom, ancien):
+    verifier_abonnement(service, declaration)               # refus AVANT toute commande
     jeton = service.jeton() or (_hasard.token_urlsafe(32) if not simuler else "x" * 43)
     env = _env(service, declaration, jeton)              # refus d'un secret manquant AVANT toute commande
     port = attribuer_port(service.racine, service.projet, ecrire=not simuler)
@@ -726,7 +812,7 @@ def _deployer(service, commit, declaration, hote, simuler, uid, gid, nom, ancien
                 shutil.rmtree(d, ignore_errors=True)
         service.ecrire_etat({
             "etat": "actif", "nom": declaration["nom"], "port": port, "port_interne": declaration["port_interne"],
-            "sante": declaration["sante"], "image": image, "image_precedente": precedente, "commit": commit,
+            "sante": declaration["sante"], "abonnement": bool(declaration.get("abonnement")), "image": image, "image_precedente": precedente, "commit": commit,
             "commit_precedent": etat.get("commit") if etat.get("commit") != commit else etat.get("commit_precedent"),
             "deploye_le": deploiement["le"], "dernier_deploiement": dict(deploiement, statut="ok", raison=None)})
     return 0, {"statut": "simule" if simuler else "ok", "port": port,
@@ -745,7 +831,7 @@ def cmd_etat(service, hote, simuler, **_):
     if en_marche and port and not simuler:
         sante = hote.http(f"http://127.0.0.1:{port}{etat.get('sante', '/sante')}", delai=3) == 200
     lu = "actif" if en_marche else ("arrete" if existe else etat.get("etat", "absent"))
-    garde = ("nom", "port", "port_interne", "sante", "image", "image_precedente", "commit", "commit_precedent",
+    garde = ("nom", "port", "port_interne", "sante", "abonnement", "image", "image_precedente", "commit", "commit_precedent",
              "deploye_le", "dernier_deploiement")
     return 0, dict({k: etat.get(k) for k in garde}, statut="ok", etat=lu, en_marche=en_marche, sante_ok=sante,
                    port=port, secrets=presence_secrets(service, etat.get("commit")), detail=f"Service {lu}.")
@@ -805,7 +891,7 @@ def cmd_supprimer(service, hote, simuler, **_):
     if not simuler:
         liberer_port(service.racine, service.projet)
         shutil.rmtree(service.dossier / "sources", ignore_errors=True)
-        for f in ("jeton", "env", "secrets.json", "variables.json"):
+        for f in ("jeton", "env", "secrets.json", "variables.json", ACCORD_ABONNEMENT):
             try:
                 service.chemin(f).unlink()
             except OSError:
@@ -1004,6 +1090,7 @@ def main(argv=None, entree=None, sortie=None, hote=None, racine=None, uid=None, 
             "recevoir": cmd_recevoir, "deployer": cmd_deployer, "mettre-a-jour": cmd_deployer, "etat": cmd_etat,
             "journal": cmd_journal, "redemarrer": cmd_redemarrer, "arreter": cmd_arreter, "supprimer": cmd_supprimer,
             "jeton": cmd_jeton, "mandataire": cmd_mandataire, "mandataire-supprimer": cmd_mandataire_supprimer,
+            "accord-abonnement": cmd_accord_abonnement,
             "poser-variables": lambda **k: cmd_poser(fichier="variables.json", quoi="variables", **k),
             "poser-secrets": lambda **k: cmd_poser(fichier="secrets.json", quoi="secrets", **k),
         }

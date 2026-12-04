@@ -21,8 +21,14 @@ SERVIES_AU_SERVEUR = ("recette-emulateur",)
 # Un ACCORD du Directeur qui ne se lance pas : « recette-emulateur-reseau » ouvre, pour ce projet seulement, l'accès réseau BORNÉ
 # (hôtes déclarés, HTTPS) de l'émulateur du serveur. Réglé sur serveur dans les réglages du projet, comme `recette-emulateur` ;
 # jamais déduit d'un fichier de recette (donnée d'un agent). Pas d'accord : l'émulateur n'a aucun réseau.
-ACCORDS_AU_SERVEUR = ("recette-emulateur-reseau",)
+ACCORDS_AU_SERVEUR = ("recette-emulateur-reseau", "service-abonnement")
 ACTION_RESEAU = "recette-emulateur-reseau"
+# « service-abonnement » : l'accord du Directeur pour que le service permanent du projet monte le jeton de l'abonnement du serveur
+# (option « abonnement » de .factory/service.json, docs/serveur-services.md). Même lecture que les autres accords : réglé sur serveur
+# dans les réglages ENREGISTRÉS du projet au bureau, jamais déduit d'un fichier du projet (donnée d'un agent).
+ACTION_ABONNEMENT = "service-abonnement"
+_ABONNEMENT_SERVEUR_SEUL = ("accord permanent pour ce projet : le service permanent peut lire le jeton de l'abonnement du serveur "
+                            "(un service qui le lit peut l'exfiltrer : le code du service est le nôtre) ; sans lui, jamais monté")
 _RESEAU_SERVEUR_SEUL = ("accord permanent pour ce projet : l'émulateur du serveur peut joindre, en HTTPS seulement, les hôtes "
                         "déclarés par la recette (ex. le service du projet) ; sans lui, aucun réseau")
 # Les actions que `lancer.py tests` sait ROUTER au serveur (conception § 5.7, `outils/tests_serveur.py`) : elles gardent
@@ -69,6 +75,7 @@ GENERIQUE = {
     "recette-emulateur-reseau": _entree("Recette sur émulateur : réseau borné", lieux=("serveur",),
                                         bientot=_RESEAU_SERVEUR_SEUL),
     "service": _entree("Service permanent", lieux=("serveur",), bientot=_SERVICE_SEUL),
+    "service-abonnement": _entree("Service : jeton de l'abonnement", lieux=("serveur",), bientot=_ABONNEMENT_SERVEUR_SEUL),
 }
 
 # Application Android native (Gradle) : les tests se compilent depuis les sources et n'ont pas besoin de l'APK ;
@@ -93,6 +100,7 @@ ANDROID = {
                                         bientot=_RESEAU_SERVEUR_SEUL),
     # le serveur de données d'une application (ex. FM_Stats f14) : un conteneur permanent du projet
     "service": _entree("Service permanent", lieux=("serveur",), bientot=_SERVICE_SEUL),
+    "service-abonnement": _entree("Service : jeton de l'abonnement", lieux=("serveur",), bientot=_ABONNEMENT_SERVEUR_SEUL),
 }
 
 CATALOGUES = {"application-mobile-android": ANDROID}

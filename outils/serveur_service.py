@@ -44,6 +44,7 @@ from serveur_modele import ecrire_atomique  # noqa: E402
 from bureau import deport_types  # noqa: E402
 
 ACTION = "service"
+ACTION_ABONNEMENT = deport_types.ACTION_ABONNEMENT     # l'accord du Directeur pour le jeton de l'abonnement du serveur
 SCRIPT_LOCAL = RACINE_SERVEUR / "services" / "service.py"
 SCRIPT_DISTANT = f"{DOSSIER_DISTANT}/services/service.py"
 CAPACITES = ("base",)
@@ -56,7 +57,7 @@ CACHE = "services.json"
 COFFRE = "services"
 SOURCES_MAX = 500 * 1024 * 1024
 DELAIS = {"recevoir": 600, "deployer": 2400, "etat": 60, "journal": 60, "redemarrer": 180, "arreter": 120,
-          "supprimer": 180, "jeton": 60, "poser-secrets": 60, "poser-variables": 60, "mandataire": 420,
+          "supprimer": 180, "jeton": 60, "accord-abonnement": 60, "poser-secrets": 60, "poser-variables": 60, "mandataire": 420,
           "mandataire-supprimer": 120}
 INJOIGNABLE = (124, 255)
 _VERROU_CACHE = threading.Lock()
@@ -356,9 +357,18 @@ def deployer(racine, commit=None, dossier=plateforme_acces.DOSSIER, ssh=platefor
     """Déploie le service du projet au commit donné (HEAD par défaut) : dépôt du script, sources, variables, puis
     déploiement avec santé et retour arrière au serveur. Le jeton est rangé au coffre du poste au premier succès."""
     racine = Path(racine).resolve()
-    lire_declaration(racine)                       # refus au poste, avant toute connexion
+    declaration = lire_declaration(racine)         # refus au poste, avant toute connexion
     commit = _commit(racine, commit)
     projet, serveur = _preparer(racine, dossier, bureau)
+    accord_abonnement = deport_types.refus_accord(str(racine), ACTION_ABONNEMENT,
+                                                  bureau=None if bureau is None else str(bureau)) is None
+    if declaration.get("abonnement") and not accord_abonnement:
+        # refus avant les sources, mais l'accord RETIRÉ au bureau l'est aussi au serveur (sinon un accord périmé y resterait)
+        if _deposer(serveur, ssh) is None:
+            _appel(serveur, ssh, "accord-abonnement", projet, entree=b"non")
+        raise _Refus("Ce service demande le jeton de l'abonnement du serveur (« abonnement » dans .factory/service.json) et le "
+                     "Directeur n'a pas donné son accord : réglez « Service : jeton de l'abonnement » sur serveur dans les "
+                     "réglages du projet (bureau), puis déployez de nouveau. Un service qui lit ce jeton peut l'exfiltrer.")
     variables = _variables(racine, bureau)
     sources = _sources(racine, commit, git)
     masques = _masques(projet, dossier)
@@ -371,6 +381,9 @@ def deployer(racine, commit=None, dossier=plateforme_acces.DOSSIER, ssh=platefor
     etapes = [("recevoir", commit, sources)]
     if variables:
         etapes.append(("poser-variables", None, json.dumps(variables).encode("utf-8")))
+    # L'accord est dit au serveur à CHAQUE déploiement (« oui » ou « non ») : le serveur ne s'en donne jamais lui-même, et un accord
+    # retiré au bureau est retiré au serveur (la déclaration du COMMIT livré peut différer de celle du dossier de travail).
+    etapes.append(("accord-abonnement", None, b"oui" if accord_abonnement else b"non"))
     etapes.append(("deployer", commit, b""))
     for commande, c, entree in etapes:
         code, rep = _appel(serveur, ssh, commande, projet, c, entree, masques=masques)

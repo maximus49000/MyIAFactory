@@ -45,7 +45,8 @@ puis au serveur (même code : le script hôte) ; toute autre clé est refusée, 
 | `sante` | chemin comme `/sante` (par défaut `/sante`) ; public, sans jeton |
 | `donnees` | `/data` seulement (le volume du service) |
 | `abonnement` | `true` ou `false` (défaut `false`) : **option** pour que le service lise le jeton de l'abonnement du serveur (voir « Le jeton de l'abonnement »). Refusée sans l'accord du Directeur |
-| `variables`, `secrets` | 32 **noms** au plus chacun : `[A-Z][A-Z0-9_]{0,63}`, sans doublon, jamais le même nom dans les deux ; noms réservés refusés (`PATH`, `HOME`…, et les préfixes `SERVICE_`, `MYIAFACTORY_`, `LD_`, `DOCKER_`, `PYTHON`, `NODE_OPTIONS`, `JAVA_TOOL_OPTIONS`) |
+| `voisins` | **option**, liste de 8 noms au plus d'**autres services déployés** (noms de projet : `[a-z][a-z0-9-]{1,39}`, sans doublon) que ce service a le droit d'appeler (voir « Appeler un autre service »). Absente : aucun changement réseau |
+| `variables`, `secrets` | 32 **noms** au plus chacun : `[A-Z][A-Z0-9_]{0,63}`, sans doublon, jamais le même nom dans les deux ; noms réservés refusés (`PATH`, `HOME`…, et les préfixes `SERVICE_`, `VOISIN_`, `MYIAFACTORY_`, `LD_`, `DOCKER_`, `PYTHON`, `NODE_OPTIONS`, `JAVA_TOOL_OPTIONS`) |
 
 Fichier de 16 Ko au plus, UTF-8, jamais un lien.
 
@@ -216,6 +217,35 @@ enregistré qui déclare un service, jamais un chemin. Les actions tournent dans
   serveur ; elle ne monte aucun dossier de l'hôte.
 - Le service est par défaut en **HTTP** (un port et un jeton) : le jeton circule en clair sur le réseau. Pour un accès depuis un
   site en HTTPS (forum, page publique), le **mandataire HTTPS** ci-dessous met un certificat devant le port.
+
+## Appeler un autre service (`voisins`)
+
+Un service qui doit en appeler un autre (exemple : `emission-trajet` appelle `voix-essai`) le déclare :
+`"voisins": ["voix-essai"]` dans `.factory/service.json`. C'est une **option** : sans elle, rien ne change.
+
+- Le conteneur reçoit `--add-host host.docker.internal:host-gateway` (seul changement réseau : il reste sur le pont Docker par
+  défaut, sans `--network host`, sans autre règle).
+- Pour chaque voisin **actif** (déployé et en marche, d'après les enregistrements de la plateforme), l'environnement du service
+  reçoit `VOISIN_<NOM_EN_MAJUSCULES_AVEC_SOULIGNES>_URL=http://host.docker.internal:<port publié du voisin>` : pour
+  `voix-essai`, `VOISIN_VOIX_ESSAI_URL`. Le préfixe `VOISIN_` est réservé.
+- Un voisin **non déployé** (ou arrêté) n'empêche pas le déploiement : la variable est omise et la sortie du déploiement le dit
+  (« Voisin(s) … non déployé(s) »). La variable est écrite au déploiement : après avoir déployé le voisin, **redéployer** ce service.
+- Le **jeton du voisin** reste exigé par le voisin. Pour le donner au service sans l'afficher, le Directeur lance, depuis le
+  poste, dans le dossier de la plateforme :
+  `py -3.12 lancer.py service secrets VOIX_ESSAI_JETON --depuis-jeton-de C:/Users/maxim/Downloads/Voix_Essai --dossier C:/Users/maxim/Downloads/Emission_Trajet`
+  (le jeton du voisin est lu en processus et posé comme secret `VOIX_ESSAI_JETON` du service ; jamais affiché, jamais en
+  argument ; le secret doit être déclaré dans `secrets` et le voisin dans `voisins`, sinon refus ; un seul secret par
+  commande ; aucune saisie au terminal). Puis redéployer le service.
+
+**Note de sécurité.** Le conteneur pouvait déjà joindre la passerelle du pont Docker : `host.docker.internal` ne donne que son
+nom. Il atteint donc les ports **publiés** de l'hôte (les ports 180xx des services, mais aussi tout port écoutant sur toutes les
+interfaces, comme SSH) ; seul le jeton du voisin protège le voisin. Ne déclarez que les voisins nécessaires.
+
+**Pare-feu (non modifié à distance).** Le port de chaque service est ouvert par `ufw allow <port>/tcp` au déploiement, sans
+restriction d'origine : le trafic du pont Docker vers l'adresse de l'hôte arrive sur la chaîne `INPUT`, que cette règle
+autorise. Rien à ajouter tant que le voisin est déployé ; si une règle plus stricte est un jour posée (origine limitée), il
+faudra autoriser le sous-réseau du pont Docker (`172.16.0.0/12`) vers ce port. **Non vérifié** : aucun appel réel de conteneur
+à conteneur n'a encore été fait.
 
 ## Mandataire HTTPS
 

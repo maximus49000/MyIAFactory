@@ -685,5 +685,65 @@ class TestAbonnement(Base):
         self.assertTrue((self.racine.parent / "agent-identifiants" / "jeton").exists())     # le jeton du serveur reste
 
 
+class TestVoisins(Base):
+    """Option `voisins` : appeler un autre service déployé par `host.docker.internal` (seul changement réseau)."""
+
+    def declarer(self, voisins):
+        return _sources(dict(DECLARATION, voisins=voisins))
+
+    def deployer_voisin(self):
+        self.preparer("voix-essai", sources=_sources(dict(DECLARATION, nom="voix-essai")))
+        code, rep, _ = self.appeler("deployer", "voix-essai", COMMIT)
+        self.assertEqual(code, 0, rep)
+        return rep["port"]
+
+    def test_declaration(self):
+        self.assertEqual(S.valider_declaration(json.dumps(DECLARATION).encode())["voisins"], [])
+        d = S.valider_declaration(json.dumps(dict(DECLARATION, voisins=["voix-essai"])).encode())
+        self.assertEqual(d["voisins"], ["voix-essai"])
+        for v in ("voix-essai", [1], ["Voix"], ["a b"], ["../x"], ["voix-essai"] * 2, ["x$(id)"], [f"v{i}x" for i in range(9)]):
+            with self.subTest(v=v), self.assertRaises(S.Refus):
+                S.valider_declaration(json.dumps(dict(DECLARATION, voisins=v)).encode())
+
+    def test_nom_reserve(self):
+        with self.assertRaises(S.Refus):
+            S.valider_declaration(json.dumps(dict(DECLARATION, variables=["VOISIN_X_URL"])).encode())
+
+    def test_sans_option_aucun_changement_reseau(self):
+        self.preparer()
+        code, rep, _ = self.appeler("deployer", "fm-stats", COMMIT)
+        self.assertEqual(code, 0, rep)
+        self.assertNotIn("--add-host", " ".join(self.hote.conteneurs["svc-fm-stats"]["argv"]))
+        self.assertNotIn("VOISIN_", (self.racine / "fm-stats" / "env").read_text("utf-8"))
+
+    def test_voisin_deploye_url_et_add_host(self):
+        port = self.deployer_voisin()
+        self.preparer(sources=self.declarer(["voix-essai"]))
+        code, rep, _ = self.appeler("deployer", "fm-stats", COMMIT)
+        self.assertEqual(code, 0, rep)
+        argv = self.hote.conteneurs["svc-fm-stats"]["argv"]
+        i = argv.index("--add-host")
+        self.assertEqual(argv[i + 1], "host.docker.internal:host-gateway")
+        env = (self.racine / "fm-stats" / "env").read_text("utf-8")
+        self.assertIn(f"VOISIN_VOIX_ESSAI_URL=http://host.docker.internal:{port}\n", env)
+        self.assertIn("voix-essai", rep["detail"])
+
+    def test_voisin_absent_le_deploiement_reussit_sans_la_variable(self):
+        self.preparer(sources=self.declarer(["voix-essai"]))
+        code, rep, _ = self.appeler("deployer", "fm-stats", COMMIT)
+        self.assertEqual(code, 0, rep)
+        self.assertNotIn("VOISIN_", (self.racine / "fm-stats" / "env").read_text("utf-8"))
+        self.assertIn("voix-essai", rep["detail"])
+        self.assertIn("non déployé", rep["detail"])
+
+    def test_voisin_arrete_ou_supprime_est_omis(self):
+        self.deployer_voisin()
+        self.appeler("arreter", "voix-essai")
+        self.preparer(sources=self.declarer(["voix-essai"]))
+        code, rep, _ = self.appeler("deployer", "fm-stats", COMMIT)
+        self.assertEqual(code, 0, rep)
+        self.assertNotIn("VOISIN_", (self.racine / "fm-stats" / "env").read_text("utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

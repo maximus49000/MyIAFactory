@@ -291,6 +291,52 @@ class TestCommande(Base):
         self.assertEqual(code, 2)
         self.assertEqual(self.ssh.commandes, [])
 
+    def _voisin(self):
+        """Un second projet « Voix_Essai », déployé, dont l'appelant déclare être voisin."""
+        v = self.projet.parent / "Voix_Essai"
+        (v / ".factory").mkdir(parents=True)
+        (v / "serveur").mkdir()
+        (v / "serveur" / "Dockerfile").write_text("FROM python:3.12-slim\n", "utf-8")
+        (v / ".factory" / "service.json").write_text(json.dumps(dict(DECLARATION, nom="voix-essai", secrets=[])), "utf-8")
+        (v / ".factory" / "reglages.json").write_text(json.dumps({"deport": {"lieux": {"service": "serveur"}}}), "utf-8")
+        d = json.loads(self.bureau.read_text("utf-8"))
+        d["projets"].append({"chemin": str(v / ".factory" / "reglages.json")})
+        self.bureau.write_text(json.dumps(d), "utf-8")
+        _git("init", "-q", "-b", "main", cwd=v)
+        _git("-c", "user.email=t@e.test", "-c", "user.name=t", "add", "-A", cwd=v)
+        _git("-c", "user.email=t@e.test", "-c", "user.name=t", "commit", "-q", "-m", "i", cwd=v)
+        code, rep = ss.deployer(v, **self.k())
+        self.assertEqual(code, 0, rep)
+        return v
+
+    def declarer_voisins(self, voisins, secrets=("CLE_API", "VOIX_ESSAI_JETON")):
+        (self.projet / ".factory" / "service.json").write_text(
+            json.dumps(dict(DECLARATION, voisins=voisins, secrets=list(secrets))), "utf-8")
+
+    def test_secret_depuis_le_jeton_du_voisin_sans_rien_afficher(self):
+        v = self._voisin()
+        self.declarer_voisins(["voix-essai"])
+        jeton = ss.lire_jeton("voix-essai", self.dossier)
+        self.assertGreaterEqual(len(jeton), 40)
+        code, sortie, erreur = self.main("secrets", "VOIX_ESSAI_JETON", "--depuis-jeton-de", str(v), tty=False)
+        self.assertEqual(code, 0, erreur)
+        self.assertNotIn(jeton, sortie + erreur)
+        self.assertEqual(json.loads((self.ssh.racine / "fm-stats" / "secrets.json").read_text("utf-8"))["VOIX_ESSAI_JETON"], jeton)
+        self.assertNotIn(jeton, json.dumps(self.ssh.commandes))                   # jamais en argument
+
+    def test_secret_depuis_un_projet_non_declare_voisin_refuse(self):
+        v = self._voisin()
+        self.declarer_voisins([])
+        code, _o, _e = self.main("secrets", "VOIX_ESSAI_JETON", "--depuis-jeton-de", str(v), tty=False)
+        self.assertEqual(code, 2)
+        self.assertFalse((self.ssh.racine / "fm-stats" / "secrets.json").exists())
+
+    def test_depuis_jeton_de_veut_un_seul_secret(self):
+        v = self._voisin()
+        self.declarer_voisins(["voix-essai"])
+        code, _o, _e = self.main("secrets", "A", "B", "--depuis-jeton-de", str(v), tty=False)
+        self.assertEqual(code, 2)
+
     def test_jeton_pour_le_directeur(self):
         self.deployer()
         code, sortie, _e = self.main("jeton")

@@ -88,9 +88,9 @@ MOTIF_VARIABLE = re.compile(r"[A-Z][A-Z0-9_]{0,63}", re.ASCII)
 # Image : dépôt en minuscules, ÉPINGLÉE par empreinte (jamais une étiquette flottante).
 MOTIF_IMAGE = re.compile(r"[a-z0-9]+([._-][a-z0-9]+)*(\.[a-z0-9-]+)*(:[0-9]{1,5})?(/[a-z0-9]+([._-][a-z0-9]+)*){0,4}"
                          r"(:[A-Za-z0-9_][A-Za-z0-9._-]{0,63})?@sha256:[0-9a-f]{64}", re.ASCII)
-CLES = frozenset({"nom", "image", "dockerfile", "port_interne", "sante", "donnees", "variables", "secrets", "abonnement"})
+CLES = frozenset({"nom", "image", "dockerfile", "port_interne", "sante", "donnees", "variables", "secrets", "abonnement", "voisins"})
 RESERVEES = frozenset({"PATH", "HOME", "USER", "HOSTNAME", "SHELL", "PWD", "TERM", "LANG", "TZ"})
-PREFIXES_RESERVES = ("SERVICE_", "MYIAFACTORY_", "LD_", "DOCKER_", "PYTHON", "NODE_OPTIONS", "JAVA_TOOL_OPTIONS")
+PREFIXES_RESERVES = ("SERVICE_", "VOISIN_", "MYIAFACTORY_", "LD_", "DOCKER_", "PYTHON", "NODE_OPTIONS", "JAVA_TOOL_OPTIONS")
 DONNEES = "/data"
 # Option « abonnement » (docs/serveur-services.md) : le jeton de l'abonnement du serveur (~/agent-identifiants/jeton, le même fichier
 # que celui des agents), monté EN LECTURE SEULE dans le conteneur du service qui la déclare ET dont le Directeur a donné l'accord.
@@ -170,6 +170,41 @@ def _noms(valeur, quoi):
     return list(valeur)
 
 
+VOISINS_MAX = 8
+HOTE_VOISINS = "host.docker.internal"
+
+
+def _voisins(valeur):
+    """Option `voisins` : les autres services déployés que celui-ci peut appeler (leurs noms de projet)."""
+    if valeur is None:
+        return []
+    if not isinstance(valeur, list) or len(valeur) > VOISINS_MAX:
+        raise Refus(f"« voisins » : une liste de {VOISINS_MAX} noms de services au plus est attendue.")
+    for n in valeur:
+        if not isinstance(n, str) or not MOTIF_PROJET.fullmatch(n):
+            raise Refus(f"« voisins » : nom refusé ({str(n)[:40]!r}) : minuscules, chiffres et -, 2 à 40 caractères.")
+    if len(set(valeur)) != len(valeur):
+        raise Refus("« voisins » : nom en double.")
+    return list(valeur)
+
+
+def nom_variable_voisin(voisin):
+    return "VOISIN_" + voisin.upper().replace("-", "_") + "_URL"
+
+
+def resoudre_voisins(service, declaration):
+    """({variable: url}, [voisins non déployés]) : l'adresse de chaque voisin ACTIF, d'après les enregistrements de la plateforme."""
+    urls, absents = {}, []
+    for v in declaration.get("voisins") or []:
+        voisin = Service(service.racine, v)
+        port = port_du_projet(service.racine, v)
+        if voisin.etat().get("etat") == "actif" and port:
+            urls[nom_variable_voisin(v)] = f"http://{HOTE_VOISINS}:{port}"
+        else:
+            absents.append(v)
+    return urls, absents
+
+
 def _chemin_relatif(valeur):
     if not isinstance(valeur, str) or not 0 < len(valeur) <= 200:
         raise Refus("« dockerfile » : chemin relatif de 200 caractères au plus attendu.")
@@ -218,6 +253,7 @@ def valider_declaration(brut):
     if not isinstance(abonnement, bool):
         raise Refus("« abonnement » : true ou false (le jeton de l'abonnement du serveur n'est monté que si le Directeur l'a accordé).")
     sortie["abonnement"] = abonnement
+    sortie["voisins"] = _voisins(d.get("voisins"))
     if set(sortie["variables"]) & set(sortie["secrets"]):
         raise Refus("Un même nom ne peut pas être à la fois variable et secret.")
     return sortie
@@ -606,6 +642,8 @@ def argv_run(projet, image, port, declaration, uid, gid, racine):
             "--pids-limit", str(lim["processus"]),
             *(["--ulimit", f"nofile={lim['fichiers']}:{lim['fichiers']}"] if lim["fichiers"] else []),
             "--log-opt", "max-size=10m", "--log-opt", "max-file=3",
+            # option « voisins » : SEUL changement réseau (le conteneur reste sur le pont par défaut)
+            *(["--add-host", f"{HOTE_VOISINS}:host-gateway"] if declaration.get("voisins") else []),
             "--label", f"myiafactory.service={projet}",
             # le jeton de l'abonnement : le FICHIER, en lecture seule, jamais sa valeur (ni -e, ni env-file, ni docker inspect)
             *(["-v", f"{service.fichier_abonnement()}:{ABONNEMENT_CONTENEUR}:ro"] if declaration.get("abonnement") else []),
@@ -666,7 +704,7 @@ def verifier_abonnement(service, declaration):
         raise Refus("Le jeton de l'abonnement du serveur est mal formé : à réenregistrer (docs/serveur-agents.md).")
 
 
-def _env(service, declaration, jeton):
+def _env(service, declaration, jeton, voisins=None):
     secrets, variables = service.secrets(), service.variables()
     manquants = [n for n in declaration["secrets"] if n not in secrets]
     if manquants:
@@ -675,6 +713,7 @@ def _env(service, declaration, jeton):
     lignes = [f"SERVICE_JETON={jeton}", f"SERVICE_PORT={declaration['port_interne']}", f"SERVICE_DONNEES={DONNEES}"]
     lignes += [f"{n}={variables[n]}" for n in declaration["variables"] if n in variables]
     lignes += [f"{n}={secrets[n]}" for n in declaration["secrets"]]
+    lignes += [f"{n}={u}" for n, u in (voisins or {}).items()]
     return "\n".join(lignes) + "\n"
 
 
@@ -739,7 +778,8 @@ def cmd_deployer(service, commit, hote, simuler, uid, gid, **_):
 def _deployer(service, commit, declaration, hote, simuler, uid, gid, nom, ancien):
     verifier_abonnement(service, declaration)               # refus AVANT toute commande
     jeton = service.jeton() or (_hasard.token_urlsafe(32) if not simuler else "x" * 43)
-    env = _env(service, declaration, jeton)              # refus d'un secret manquant AVANT toute commande
+    urls_voisins, voisins_absents = resoudre_voisins(service, declaration)
+    env = _env(service, declaration, jeton, urls_voisins)              # refus d'un secret manquant AVANT toute commande
     port = attribuer_port(service.racine, service.projet, ecrire=not simuler)
     if not simuler:
         if not service.jeton():
@@ -818,7 +858,11 @@ def _deployer(service, commit, declaration, hote, simuler, uid, gid, nom, ancien
             "commit_precedent": etat.get("commit") if etat.get("commit") != commit else etat.get("commit_precedent"),
             "deploye_le": deploiement["le"], "dernier_deploiement": dict(deploiement, statut="ok", raison=None)})
     return 0, {"statut": "simule" if simuler else "ok", "port": port,
-               "detail": f"Service {declaration['nom']} déployé au commit {commit[:12]}, port {port}."}
+               "detail": f"Service {declaration['nom']} déployé au commit {commit[:12]}, port {port}."
+                         + (" Voisin(s) " + ", ".join(voisins_absents) + " non déployé(s) : variable VOISIN_..._URL omise "
+                            "(déployez le voisin puis redéployez ce service)." if voisins_absents else "")
+                         + (" Voisin(s) joignable(s) : " + ", ".join(d for d in declaration["voisins"] if d not in voisins_absents) + "."
+                            if urls_voisins else "")}
 
 
 def cmd_etat(service, hote, simuler, **_):

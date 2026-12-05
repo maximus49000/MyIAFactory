@@ -484,19 +484,32 @@ def jeton_depuis_serveur(racine, dossier=plateforme_acces.DOSSIER, ssh=plateform
     return code, rep
 
 
+@_garder
+def poser_secret_depuis_voisin(racine, nom, racine_voisin, dossier=plateforme_acces.DOSSIER, ssh=plateforme_ssh, bureau=None):
+    """Pose le secret `nom` de ce service avec le jeton du service voisin `racine_voisin` : lu en processus, jamais affiché, jamais
+    en argument. Le voisin doit être déclaré dans `voisins` de ce service (`.factory/service.json`)."""
+    voisin = identifiant(Path(racine_voisin).resolve())
+    if voisin not in lire_declaration(racine).get("voisins", []):
+        raise _Refus(f"« {voisin} » n'est pas déclaré dans « voisins » de .factory/service.json : rien n'est posé.")
+    code, rep = jeton_depuis_serveur(racine_voisin, dossier=dossier, ssh=ssh, bureau=bureau)
+    if code != 0 or not isinstance(rep.get("jeton"), str):
+        return code or 1, {k: v for k, v in rep.items() if k != "jeton"}
+    return poser_secrets(racine, {nom: rep["jeton"]}, dossier=dossier, ssh=ssh, bureau=bureau)
+
+
 # --- Commande -------------------------------------------------------------------------------------------------------------
 
 USAGE = ("Usage : py -3.12 lancer.py service <etat|journal|deployer|mettre-a-jour|redemarrer|arreter|supprimer|jeton|"
          "mandataire|mandataire-supprimer|secrets <NOM>...> [--dossier <projet>] [--commit <sha>] [--lignes N] "
-         "[--domaine <nom>]")
+         "[--domaine <nom>] [--depuis-jeton-de <projet voisin>]")
 
 
 def _analyser(argv):
     argv = list(argv)
-    opt = {"commande": None, "dossier": None, "commit": None, "lignes": 200, "noms": [], "domaine": None}
+    opt = {"commande": None, "dossier": None, "commit": None, "lignes": 200, "noms": [], "domaine": None, "depuis-jeton-de": None}
     while argv:
         o = argv.pop(0)
-        if o in ("--dossier", "--commit", "--lignes", "--domaine") and argv:
+        if o in ("--dossier", "--commit", "--lignes", "--domaine", "--depuis-jeton-de") and argv:
             v = argv.pop(0)
             if o == "--lignes":
                 if not re.fullmatch(r"[1-9][0-9]{0,2}", v) or int(v) > 200:
@@ -537,6 +550,15 @@ def main(argv=None, environ=None, saisir=getpass.getpass, est_tty=None, dossier=
         if not opt["noms"]:
             print("Donnez le nom de chaque secret : service secrets <NOM>...", file=sys.stderr)
             return 2
+        if opt["depuis-jeton-de"]:
+            if len(opt["noms"]) != 1:
+                print("--depuis-jeton-de : un seul secret à la fois (service secrets <NOM> --depuis-jeton-de <projet voisin>).",
+                      file=sys.stderr)
+                return 2
+            code, rep = poser_secret_depuis_voisin(racine, opt["noms"][0],
+                                                   deport_types.racine_du_projet(opt["depuis-jeton-de"]), **k)
+            _imprimer({k2: v for k2, v in rep.items() if k2 != "jeton"})
+            return code
         if not est_tty():
             print("Les secrets se saisissent au terminal (sans écho) ou au bureau (zone Services), jamais par l'entrée "
                   "standard ni en argument.", file=sys.stderr)

@@ -59,8 +59,8 @@ LIMITES_PAR_SERVICE = {
     "generation-musique": {"memoire_mo": 16384, "cpus": "6", "processus": 1024, "fichiers": None},
     # service d'émissions de radio personnelles préparées chaque nuit (texte Opus, voix Pocket TTS sur processeur) : environ 1 Go par instance de voix, 3 instances au plus ; 4 processeurs sur 12 pour ne pas ralentir FM_Stats ; valeurs PROVISOIRES issues de l'essai de voix (tâche 1), à réviser à la tâche 7 ; décidé par le Directeur le 2026-12-04 (docs/superpowers/specs/2026-12-03-emission-du-trajet-design.md)
     "emission-trajet": {"memoire_mo": 8192, "cpus": "4", "processus": 1024, "fichiers": None},
-    # service d'essai de voix (Chatterbox multilingue sur processeur) pour comparer le naturel avec Pocket TTS ; valeurs PROVISOIRES, à mesurer à la première synthèse ; décidé par le Directeur le 2026-12-04 (service d'essai, à garder ou retirer après l'écoute)
-    "voix-essai": {"memoire_mo": 8192, "cpus": "6", "processus": 1024, "fichiers": None},
+    # service d'essai de voix (Chatterbox multilingue sur processeur) pour comparer le naturel avec Pocket TTS ; valeurs PROVISOIRES (relevées le 2026-12-05 à 8 processeurs et 24 Go pour Qwen3-TTS 1,7 B ; à réduire si FM_Stats ralentit : sa latence de /sante doit rester sous 100 ms) ; décidé par le Directeur le 2026-12-04 (service d'essai, à garder ou retirer après l'écoute)
+    "voix-essai": {"memoire_mo": 24576, "cpus": "8", "processus": 1024, "fichiers": None},
 }
 MANDATAIRE_LIMITES = {"memoire": "2048m", "cpus": "2", "processus": 1024, "fichiers": 65536}     # le relais HTTPS tient toutes les connexions des visiteurs (TLS, tampons) : 10 000 connexions et plus
 TMP_MO = 256

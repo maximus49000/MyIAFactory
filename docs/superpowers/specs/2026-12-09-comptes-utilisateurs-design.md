@@ -271,5 +271,5 @@ Retenu par défaut (recommandations, non contestées) : jeu de départ minimal p
 favoris, une thématique, une émission) ; découvertes de la playlist partagée excluant les titres aimés par l'un des
 deux ; confidentialité : dire aux autres comptes que l'administrateur peut techniquement tout lire ; sessions de 90 jours
 glissants ; suppression d'un compte avec confirmation puis effacement, la playlist partagée s'arrête et l'autre membre
-peut la convertir en solo ; Spotify : JellyMarg doit avoir un compte Premium et le Directeur l'ajoute à la liste des
-utilisateurs du tableau de bord développeur Spotify (le service détecte le refus et le rappelle).
+peut la convertir en solo ; Spotify (confirmé par le Directeur : JellyMarg a un compte Premium, elle utilise la même application Spotify, donc les mêmes identifiants d'application, et le Directeur l'ajoute à la liste des
+utilisateurs du tableau de bord développeur Spotify ; le service détecte le refus et le rappelle).

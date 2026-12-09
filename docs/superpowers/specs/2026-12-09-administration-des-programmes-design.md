@@ -189,6 +189,16 @@ deviennent des programmes indépendants (nombre et types libres). Généralisati
    l'émission (mécanisme existant), et l'écran « Voix des émissions » actuel est remplacé par la section Voix de
    l'onglet. Le nombre de voix détermine le nombre de chroniqueurs.
 
+8. **Nom écrit sur l'illustration (règle du Directeur, 2026-12-09).** Le Directeur accepte que le nom du podcast soit
+   écrit sur sa pochette (comme « Le Fil Rouge »), à condition que ce nom soit **le même à toutes les générations**.
+   Règle : tout nom écrit sur une illustration est le **nom fixe du programme** (champ `nom` du registre), jamais un
+   titre qui varie. Conséquences : (a) la pochette d'un lot thématique porte « Carte Blanche » seulement, le thème du jour
+   reste un sous-titre dans l'application et n'est pas écrit sur l'image ; (b) la pochette d'une émission porte le nom du
+   programme (par exemple « Debout les guirlandes » devient le titre de l'épisode, pas le texte de l'image) ; le titre du
+   jour sert de sujet à l'image, avec la consigne de ne rien écrire d'autre que le nom du programme ; (c) un nom de
+   programme modifié s'applique à partir de la prochaine génération non commencée, les pochettes déjà faites gardent
+   l'ancien. Un test vérifie que le prompt d'illustration contient le nom fixe et jamais le thème ni le titre du jour.
+
 ## Contraintes
 
 - Tests au serveur, jamais au poste (règle permanente). Recette de bout en bout avec les vraies données avant de dire

@@ -133,7 +133,7 @@ Application (`C:/Users/maxim/Downloads/Emission_Trajet_APK`) :
 
 ---
 
-### Tâche 1 : instantané de non-régression (avant tout changement de code)
+### Task 1: instantané de non-régression (avant tout changement de code)
 
 **Fichiers :**
 - Créer : `tests/instantane_comptes.py`, `tests/instantane_comptes.json`, `tests/test_instantane_comptes.py`
@@ -175,7 +175,7 @@ class InstantaneComptesTest(unittest.TestCase):
 
 ---
 
-### Tâche 2 : registre des comptes et hachage
+### Task 2: registre des comptes et hachage
 
 **Fichiers :**
 - Créer : `serveur/comptes.py`, `serveur/mots_de_passe_courants.txt`, `tests/test_comptes.py`
@@ -260,7 +260,7 @@ def test_journal_sans_mot_de_passe_ni_empreinte(self):   # stderr capturé : ide
 
 ---
 
-### Tâche 3 : sessions
+### Task 3: sessions
 
 **Fichiers :**
 - Créer : `serveur/sessions.py`, `tests/test_sessions.py`
@@ -310,7 +310,7 @@ def test_appareil_nettoye(self):                 # "a\nb\x00c" + "x"*500 -> "a b
 
 ---
 
-### Tâche 4 : autorisation et résolution de la racine (intergiciel unique)
+### Task 4: autorisation et résolution de la racine (intergiciel unique)
 
 **Fichiers :**
 - Créer : `serveur/autorisation.py`, `tests/test_http_comptes.py`
@@ -388,7 +388,7 @@ def test_demarrage_sans_compte_ne_cree_rien(self):   # creer_serveur + GET /sant
 
 ---
 
-### Tâche 5 : connexion, déconnexion, compte, changement de mot de passe
+### Task 5: connexion, déconnexion, compte, changement de mot de passe
 
 **Fichiers :**
 - Modifier : `serveur/http.py`, `docs/api.md` (section « Comptes et connexion » + paragraphe d'en-tête sur
@@ -443,7 +443,7 @@ def test_journal_sans_secret(self):                     # stderr de toute la cla
 
 ---
 
-### Tâche 6 : administration des comptes (réservée au Directeur)
+### Task 6: administration des comptes (réservée au Directeur)
 
 **Fichiers :**
 - Modifier : `serveur/http.py`, `docs/api.md`
@@ -490,7 +490,7 @@ def test_jeton_de_service_administre(self):          # le jeton d'exploitation v
 
 ---
 
-### Tâche 7 : création du compte du Directeur sur le serveur (amorçage et commande de secours)
+### Task 7: création du compte du Directeur sur le serveur (amorçage et commande de secours)
 
 **Fichiers :**
 - Créer : `serveur/comptes_cli.py`, `tests/test_comptes_cli.py`
@@ -547,7 +547,7 @@ def test_reinitialiser_revoque_et_impose(self):
 
 ---
 
-### Tâche 8 : inventaire d'empreintes et preuve de migration
+### Task 8: inventaire d'empreintes et preuve de migration
 
 **Fichiers :**
 - Créer : `serveur/inventaire.py`, `tests/test_inventaire.py`
@@ -598,7 +598,7 @@ def test_recents_mis_a_part(self):
 
 ---
 
-### Tâche 9 : limitation des tentatives
+### Task 9: limitation des tentatives
 
 **Fichiers :**
 - Créer : `serveur/tentatives.py`, `tests/test_tentatives.py`
@@ -649,7 +649,7 @@ def test_http_mauvais_actuel_compte_comme_echec(self):   # PUT /compte/mot-de-pa
 
 ---
 
-### Tâche 10 : application — client, état de connexion, session refusée
+### Task 10: application — client, état de connexion, session refusée
 
 **Fichiers :**
 - Modifier : `lib/api/client_api.dart`, `lib/api/erreurs.dart`, `lib/etat/connexion.dart`, `lib/app.dart`
@@ -701,7 +701,7 @@ test('401 sur une route quelconque : retour à la connexion', (t) async { ... })
 
 ---
 
-### Tâche 11 : application — écran de connexion, changement de mot de passe, déconnexion
+### Task 11: application — écran de connexion, changement de mot de passe, déconnexion
 
 **Fichiers :**
 - Modifier : `lib/ecrans/connexion_ecran.dart`, `lib/app.dart`, `lib/ecrans/parametres_ecran.dart`,
@@ -751,7 +751,7 @@ testWidgets('jeton d’exploitation : pas de « Changer le mot de passe », « S
 
 ---
 
-### Tâche 12 : application — administration des comptes dans la roue crantée
+### Task 12: application — administration des comptes dans la roue crantée
 
 **Fichiers :**
 - Créer : `lib/ecrans/comptes_admin_ecran.dart`, `test/ecrans/comptes_admin_test.dart`
@@ -788,7 +788,7 @@ testWidgets('supprimer avec confirmation ; compte administrateur sans Supprimer 
 
 ---
 
-### Tâche 13 : recette de bout en bout avec les vraies données
+### Task 13: recette de bout en bout avec les vraies données
 
 Autorisations permanentes du Directeur : déployer le service, relancer, fusionner une PR de ce dépôt aux tests verts.
 Tout ce qui n'est pas fait ci-dessous est écrit « non fait » dans le compte rendu ; l'étape n'est pas « terminée » sans

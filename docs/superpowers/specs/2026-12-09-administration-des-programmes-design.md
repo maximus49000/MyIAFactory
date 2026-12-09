@@ -166,6 +166,24 @@ nouveau s'insère selon son heure de disponibilité : dans l'ordre des échéanc
   seulement, aucune donnée du Directeur). Rien n'est écrit dans Spotify.
 - Catalogue fixe, versionné dans le dépôt ; une mise à jour est une décision humaine.
 
+## Poids des genres dans tes likes (demande du Directeur, 2026-12-09)
+
+Dans le sélecteur de genres, chaque famille et chaque sous-genre affiche son **poids dans la liste de likes Spotify**
+(« Rock 31 % », « Post-punk 4 % »), pour que le Directeur voie d'un coup d'œil ce qu'il aime avant de vouloir ou de
+refuser un genre.
+- Calcul côté service : la part de chaque genre du catalogue dans les likes (somme des feuilles = 100 %, famille = somme
+  de ses sous-genres). Il réutilise la moulinette de genres existante (`serveur/genres_gouts.py`), qui n'envoie au modèle
+  que des noms d'artistes et leurs poids, comme aujourd'hui, mais cette fois **contrainte au vocabulaire du catalogue**
+  (chaque artiste est rattaché à un ou deux genres du catalogue). Aucun nom d'artiste ne sort du service ni ne
+  s'affiche ; seuls des pourcentages sont exposés.
+- Stocké avec la date de calcul ; recalculé quand les likes changent ou à la demande ; exposé dans
+  `GET /genres/catalogue` (`poids` 0 à 1, `calcule_le`). Un genre absent des likes affiche « 0 % » discret (jamais
+  masqué : le Directeur peut vouloir en découvrir).
+- Précision assumée : c'est un classement par le modèle à partir de noms d'artistes, pas une donnée Spotify (Spotify
+  refuse les genres). Les pourcentages sont indicatifs et l'application l'écrit (« estimé »).
+- Affichage : sur chaque pastille, un pourcentage et une fine barre ; les familles sont triées par poids décroissant
+  par défaut.
+
 ## Préférences de genre à la génération
 
 - Consigne de choix des morceaux : les genres voulus avec leur part, les genres refusés.

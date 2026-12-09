@@ -106,6 +106,19 @@
 - [ ] **Step 2: Constater l'échec. Step 3: Implémenter** module et route ; **exécuter le script au serveur** et vérifier le fichier à la main (pas de titre faux, pas d'artiste aimé).
 - [ ] **Step 4: Relancer. Step 5: Commit** (le fichier de données est commité).
 
+### Task 4b: Poids des genres du catalogue dans les likes
+
+**Files:**
+- Modify: `serveur/genres_catalogue.py`, `serveur/genres_gouts.py` (mode « vocabulaire fermé »), `serveur/http.py`, `docs/api.md`
+- Test: `tests/test_genres_poids.py`
+
+**Interfaces:**
+- Consumes: catalogue (Task 4), likes/artistes pondérés déjà lus par `genres_gouts`, `ServiceGenres` (moteur d'écriture injecté, jamais d'appel réel en test).
+- Produces: `calculer_poids(donnees, appeler) -> dict` `{"calcule_le", "etat": "pret"|"absent"|"echec", "genres": {id_genre: part 0..1}, "familles": {id_famille: part}}` (somme des feuilles = 1 quand `pret`) ; fichier `<donnees>/genres_poids.json` (écriture atomique, fichier abîmé isolé et traité comme absent) ; `GET /genres/catalogue` ajoute `poids` et `calcule_le` à chaque famille et genre (0 quand absent) ; `POST /genres/poids/recalculer` (202, en arrière-plan, une seule à la fois, comme `/gouts/genres/analyser`) ; recalcul automatique quand `PUT /gouts` change. Seuls des noms d'artistes et leurs poids vont au modèle, comme l'analyse actuelle ; aucun nom d'artiste n'est stocké dans le fichier de poids ni renvoyé.
+
+- [ ] **Step 1: Tests** (moteur factice) : trois artistes aimés rattachés à « rock » et « pop » donnent des parts qui somment à 1 et des familles égales à la somme de leurs sous-genres ; un genre inconnu rendu par le modèle est ignoré ; sans likes `etat: "absent"` et tous les poids à 0 dans `GET /genres/catalogue` ; échec du modèle → `etat: "echec"` sans effacer le dernier calcul ; la réponse HTTP ne contient aucun nom d'artiste (chercher les noms de test dans la sortie JSON).
+- [ ] **Step 2–5 : constater l'échec, implémenter, relancer, commit.**
+
 ### Task 5: Préférences de genre à la génération (consigne et vérification)
 
 **Files:**
@@ -173,7 +186,7 @@
 
 **Interfaces:**
 - Consumes: `ProgrammesEtat`, `Catalogue` (Task 7).
-- Produces: écran liste de cartes (nom, type, horaire, **ligne « Prochaine : jeudi 10 décembre à 06:45 » (ou « En cours », « Disponible depuis 00:00 », « Désactivé »)**, résumé « 3 h · 30 % rock · sans métal », mention « s'appliquera à partir du <jour> » et écart de génération s'il y en a, interrupteur actif) ; formulaire en étapes courtes (identité et horaire ; musique : origine, thématique fixe ou par jour, part de musique ; genres ; émission : contenus, ton ; voix) ; `GenresPastilles(catalogue, voulus, refuses, onChange)` : familles en grosses pastilles, appui ouvre les sous-genres, trois états par appui (neutre → voulu → refusé), curseur de pourcentage seulement sur un genre voulu, résumé en haut, appui long = écoute du titre représentatif par le lecteur Spotify existant.
+- Produces: écran liste de cartes (nom, type, horaire, **ligne « Prochaine : jeudi 10 décembre à 06:45 » (ou « En cours », « Disponible depuis 00:00 », « Désactivé »)**, résumé « 3 h · 30 % rock · sans métal », mention « s'appliquera à partir du <jour> » et écart de génération s'il y en a, interrupteur actif) ; formulaire en étapes courtes (identité et horaire ; musique : origine, thématique fixe ou par jour, part de musique ; genres ; émission : contenus, ton ; voix) ; `GenresPastilles(catalogue, voulus, refuses, onChange)` : familles en grosses pastilles, appui ouvre les sous-genres, chaque pastille affiche son poids dans les likes (« Rock 31 % » avec une fine barre ; mention « estimé »), les familles sont triées par poids décroissant ; trois états par appui (neutre → voulu → refusé), curseur de pourcentage seulement sur un genre voulu, résumé en haut, appui long = écoute du titre représentatif par le lecteur Spotify existant.
 
 - [ ] **Step 1: Tests de widgets** : un bandeau « À venir » en tête des onglets Émissions et Playlists (`lib/ecrans/ecouter_ecran.dart`, `lib/ecrans/musique_ecran.dart`) affiche une ligne par programme actif avec `prochaine_diffusion` formatée en français (jour de la semaine, date, heure) ; trois appuis successifs font passer une pastille neutre → voulu → refusé → neutre ; le curseur n'apparaît que sur « voulu » ; le résumé affiche « 30 % rock · sans métal » ; une carte modifiée affiche la date d'effet ; l'enregistrement en erreur garde la saisie.
 - [ ] **Step 2–5 : constater l'échec, implémenter, relancer (au serveur), commit.**

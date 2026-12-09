@@ -118,6 +118,39 @@ Chaque programme actif affiche, dans les listes de départ, « Prochaine : jeudi
   le service ne divergent jamais ; l'application ne fait que formater. Affiché aussi sur les cartes de l'onglet
   Programmes. Une modification d'horaire met la date à jour pour les jours qui ne sont pas encore générés.
 
+## Zone « Générations » (demande du Directeur, 2026-12-09)
+
+Le bandeau « À venir » des onglets Émissions et Playlists est **cliquable**. Au clic, il ouvre une vue « Générations »
+qui montre l'état des générations attendues et leur ordre. Elle **remplace** la section « Construction de la journée »
+des Réglages (retirée de là) et couvre désormais les podcasts (lots) en plus du matin et du soir.
+
+UX (priorité du Directeur : simple, lisible, jolie, sans jargon) :
+- **Bandeau fermé** : une ligne de résumé, par exemple « Prochaine : Matin jeudi 10 déc. à 06:45 · 1 génération en cours »,
+  avec un petit anneau de progression quand quelque chose se fabrique ; rien de plus.
+- **Vue ouverte** : une frise verticale dans l'ordre réel de génération (podcasts, puis matin, puis soir), une ligne par
+  génération attendue : pastille d'état (✓ prête, anneau avec % en cours, horloge en attente, triangle si partielle ou en
+  échec), nom du programme, jour cible, « Prête à minuit » / « Fin estimée 08h42 » / « Échéance 18h00 ». Une seule phrase
+  en français quand quelque chose coince (« En attente : l'abonnement a atteint 80 % », « Partielle : 5 titres manquent »),
+  jamais un code technique.
+- **Détail au toucher d'une ligne** : segment en cours et son avancement, durée prête sur durée visée, heure de la
+  dernière mise à jour ; le risque de ne pas finir à l'échéance en clair.
+- Gros éléments tactiles, couleurs sobres (une couleur par état, lisible en clair et en sombre), pas de tableau, pas de
+  liste dense ; la vue se rafraîchit seule pendant qu'elle est ouverte et se ferme d'un geste vers le bas.
+- Esquisse :
+```
+ À venir ─────────────────────────────  ⌄
+ ● Podcasts (3)   Prêts depuis minuit      ✓
+ │
+ ◔ Matin · jeudi 10    62 %  fin ~08h42
+ │      Fabrication des voix
+ │
+ ○ Soir · jeudi 10     en attente · 18h00
+```
+- Données : `GET /generations` (jeton) rend la liste ordonnée `[{programme, nom, type, jour_cible, etat
+  (attente|en_cours|prete|partielle|echec), pourcentage, fin_prevue, echeance, raison, segment_en_cours}]`, construite
+  par le service depuis l'avancement des émissions (`avancements`) et l'état des lots (`planificateur.json`), pour ne
+  pas dupliquer la logique dans l'application.
+
 ## Ordre de génération (inchangé)
 
 Les playlists (podcasts, disponibles dès minuit) d'abord, puis l'émission du matin, puis celle du soir. Un programme

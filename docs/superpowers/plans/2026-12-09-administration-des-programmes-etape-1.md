@@ -135,6 +135,20 @@
 - [ ] **Step 1: Test de bout en bout du service (données factices)** : une modification faite à 16:59 vaut pour les émissions de J+1 (préparées à 17:00) ; faite à 17:01 vaut pour J+2 ; l'émission déjà préparée garde son manifeste (empreinte inchangée) ; l'ordre de génération reste lots → matin → soir.
 - [ ] **Step 2–5 : constater l'échec, implémenter, relancer** avec `tests.test_lots_planification tests.test_preparation*`, **commit**.
 
+### Task 6b: Route `GET /generations` (état et ordre des générations attendues)
+
+**Files:**
+- Create: `serveur/generations.py`
+- Modify: `serveur/http.py`, `docs/api.md`
+- Test: `tests/test_generations.py`
+
+**Interfaces:**
+- Consumes: avancements des émissions (`serveur/avancement.py`), état des lots (`planificateur.json`, `lots/<id>/ecarts.json`), `RegistreProgrammes`.
+- Produces: `etat_des_generations(donnees, instant) -> list[dict]` et `GET /generations` (jeton) : liste ordonnée (podcasts, puis matin, puis soir, selon l'ordre de génération réel) d'éléments `{"programme", "nom", "type", "jour_cible", "etat": "attente"|"en_cours"|"prete"|"partielle"|"echec", "pourcentage", "fin_prevue", "echeance", "raison": str|null (une phrase en français), "segment_en_cours": str|null, "duree_prete_s", "duree_visee_s"}`.
+
+- [ ] **Step 1: Tests** : après une préparation factice, l'ordre est podcasts → matin → soir ; un lot en attente d'abonnement (`lots-seuil`) donne `etat: "attente"` et une `raison` en français sans code ; une émission partielle donne `partielle` avec le nombre de titres manquants ; un jour sans rien rend `[]`.
+- [ ] **Step 2–5 : constater l'échec, implémenter, relancer, commit.**
+
 ### Task 7: Application — client API et état
 
 **Files (app `Emission_Trajet_APK`)**:
@@ -160,6 +174,20 @@
 - Produces: écran liste de cartes (nom, type, horaire, **ligne « Prochaine : jeudi 10 décembre à 06:45 » (ou « En cours », « Disponible depuis 00:00 », « Désactivé »)**, résumé « 3 h · 30 % rock · sans métal », mention « s'appliquera à partir du <jour> » et écart de génération s'il y en a, interrupteur actif) ; formulaire en étapes courtes (identité et horaire ; musique : origine, thématique fixe ou par jour, part de musique ; genres ; émission : contenus, ton ; voix) ; `GenresPastilles(catalogue, voulus, refuses, onChange)` : familles en grosses pastilles, appui ouvre les sous-genres, trois états par appui (neutre → voulu → refusé), curseur de pourcentage seulement sur un genre voulu, résumé en haut, appui long = écoute du titre représentatif par le lecteur Spotify existant.
 
 - [ ] **Step 1: Tests de widgets** : un bandeau « À venir » en tête des onglets Émissions et Playlists (`lib/ecrans/ecouter_ecran.dart`, `lib/ecrans/musique_ecran.dart`) affiche une ligne par programme actif avec `prochaine_diffusion` formatée en français (jour de la semaine, date, heure) ; trois appuis successifs font passer une pastille neutre → voulu → refusé → neutre ; le curseur n'apparaît que sur « voulu » ; le résumé affiche « 30 % rock · sans métal » ; une carte modifiée affiche la date d'effet ; l'enregistrement en erreur garde la saisie.
+- [ ] **Step 2–5 : constater l'échec, implémenter, relancer (au serveur), commit.**
+
+### Task 8b: Application — zone « Générations » (remplace la section des Réglages)
+
+**Files:**
+- Create: `lib/ecrans/generations_vue.dart` (bandeau et vue ouverte), `lib/etat/generations.dart`
+- Modify: `lib/ecrans/reglages_ecran.dart` (retirer la section « Construction de la journée »), `lib/ecrans/ecouter_ecran.dart`, `lib/ecrans/musique_ecran.dart` (bandeau en tête), `lib/api/client_api.dart` (`generations()`), supprimer `lib/ecrans/construction_journee.dart` une fois son contenu repris
+- Test: `test/ecrans/generations_test.dart`
+
+**Interfaces:**
+- Consumes: `GET /generations` (Task 6b), `prochaine_diffusion` (Task 3).
+- Produces: `BandeauGenerations` (résumé d'une ligne + anneau de progression, cliquable) et `GenerationsVue` (frise verticale, détail au toucher, rafraîchissement automatique à l'ouverture, fermeture par geste vers le bas) ; textes de la spec « Zone Générations ».
+
+- [ ] **Step 1: Tests de widgets** : le bandeau montre « Prochaine : … » et l'anneau seulement quand une génération est en cours ; un appui ouvre la vue avec les lignes dans l'ordre reçu ; une ligne `attente` affiche sa `raison` en français ; un appui sur une ligne montre le segment en cours ; la section n'existe plus dans les Réglages ; l'erreur du service affiche « Impossible de lire l'état des générations » avec « Réessayer ».
 - [ ] **Step 2–5 : constater l'échec, implémenter, relancer (au serveur), commit.**
 
 ### Task 9: Section Voix dans l'onglet

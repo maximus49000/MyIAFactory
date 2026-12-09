@@ -14,6 +14,7 @@
 
 - Tests toujours au serveur, jamais au poste ; recette de bout en bout avec les vraies données avant de dire « terminé », sinon « non fait ».
 - Une modification ne touche jamais un programme déjà fabriqué ni en cours : elle vaut pour **la première journée cible dont la préparation n'a pas commencé** (émissions de J+1 : préparées le soir de J à partir de `preparation.heure_debut`, 17:00 par défaut ; lots de J+2 : le jour J).
+- **Non-régression absolue (demande du Directeur, 2026-12-09) : la migration des émissions et des lots actuels vers les programmes ne change RIEN au contenu généré.** Avec un `programmes.json` issu de la reprise et sans aucune modification, le planificateur et la préparation reçoivent exactement les mêmes entrées qu'aujourd'hui : mêmes `Reglages`, même charte (`charte_empreinte`), même plan, mêmes consignes et prompts envoyés au modèle d'écriture et au modèle de choix des morceaux (`_empreinte_choix`), mêmes noms et durées de lots. Un test d'équivalence comparant les entrées de génération avant et après reprise est obligatoire (tâches 2 et 6) ; toute différence est un défaut bloquant, pas un écart toléré.
 - Ordre de génération inchangé : lots (podcasts, disponibles à minuit), puis matin, puis soir.
 - Aucun like Spotify ajouté ou retiré ; la liste des artistes aimés n'est jamais envoyée à l'IA.
 - Un genre refusé l'emporte sur tout ; en cas de doute de la vérification, le titre est écarté ; une série impossible est complétée au mieux et l'écart est écrit sur la carte du programme et au journal.
@@ -64,7 +65,7 @@
 - Produces:
   - `reprendre_existant(donnees) -> int` : crée les six programmes (matin, soir, weekend_jour depuis `reglages.emissions` ; classiques, decouverte, thematique depuis `reglages.lots_*` et `serveur.lots.NOMS_LOT`) avec leurs valeurs actuelles, `effectif_a_partir_du` = aujourd'hui ; idempotent (rend le nombre créé). `weekend_nuit` n'est pas repris. Part de musique des lots = part mesurée sur le dernier lot complet, plafonnée à [0,75 ; 1] (0,9 faute de mesure).
   - `appliquer_programmes(reglages: Reglages, registre: RegistreProgrammes, jour: date) -> Reglages` : remplace `emissions` (durée, période, ton, jours, nombre de chroniqueurs, `part_musique` par émission si présent), `lots_duree_cible_s`, désactive un lot ou une émission `actif=false` ; ne touche à aucun autre champ.
-  - Pas de changement de comportement tant que `programmes.json` est absent ou que rien n'a été modifié (test d'équivalence).
+  - Pas de changement de comportement tant que `programmes.json` est absent ou que rien n'a été modifié : **test d'équivalence obligatoire** sur les vraies valeurs du profil `profils/maxime.json` et des réglages enregistrés (matin, soir, weekend_jour, lots) : `appliquer_programmes` rend des `Reglages` strictement égaux (`==`) à ceux de `charger_reglages` sans programmes, pour chaque jour de la semaine ; `Reglages.vers_json()` identique.
 
 - [ ] **Step 1: Tests** : (a) équivalence : `appliquer_programmes` après `reprendre_existant` rend des `Reglages` égaux à l'entrée ; (b) programme `matin` modifié à 06:30 avec effet demain : `appliquer_programmes(r, reg, aujourd'hui)` garde 06:45, `(…, demain)` rend 06:30 ; (c) `actif=false` retire l'émission de `emissions_du_jour` ; (d) `reprendre_existant` deux fois ne crée rien la seconde fois.
 - [ ] **Step 2: Lancer, constater l'échec.**
@@ -132,6 +133,7 @@
 - Consumes: `appliquer_programmes`, `RegistreProgrammes.jour_effectif`.
 - Produces: la préparation du jour `J` utilise les versions effectives à `J` ; un lot ou une émission déjà préparé n'est jamais retouché ; un programme `actif=false` n'est pas généré.
 
+- [ ] **Step 0 (non-régression) :** test dans `tests/test_programmes_planification.py` : avec un moteur d'écriture factice qui enregistre les consignes reçues, préparer un jour une fois avec les réglages seuls et une fois avec `programmes.json` issu de `reprendre_existant` ; les consignes enregistrées, le plan, `charte_empreinte` et `_empreinte_choix` sont identiques octet pour octet ; idem pour la génération d'un lot (nom, durée cible, consigne, prompt d'illustration).
 - [ ] **Step 1: Test de bout en bout du service (données factices)** : une modification faite à 16:59 vaut pour les émissions de J+1 (préparées à 17:00) ; faite à 17:01 vaut pour J+2 ; l'émission déjà préparée garde son manifeste (empreinte inchangée) ; l'ordre de génération reste lots → matin → soir.
 - [ ] **Step 2–5 : constater l'échec, implémenter, relancer** avec `tests.test_lots_planification tests.test_preparation*`, **commit**.
 
@@ -207,5 +209,5 @@
 - [ ] **Step 1:** Suite complète au serveur : `py -3.12 outils/tests_paralleles.py --serveur` (projet Emission_Trajet : la commande du lanceur) ; noter tout test préexistant en échec (`test_prompt_consultable_calcule_puis_trace_envoyee` l'est déjà) sans le masquer.
 - [ ] **Step 2:** Déployer le service entre deux générations (`py -3.12 lancer.py service deployer --dossier <Emission_Trajet>`), vérifier `GET /programmes` : six programmes, valeurs identiques aux réglages actuels.
 - [ ] **Step 3:** Construire l'APK au serveur (`flutter build apk`), demander l'accord du Directeur avant toute installation.
-- [ ] **Step 4 (recette, vraies données) :** modifier un programme à l'écran, constater la date d'effet affichée, vérifier que la génération suivante la prend ; refuser un genre sur une playlist et vérifier sur la vraie série qu'aucun titre de ce genre n'est présent ; écouter un échantillon de genre sur le téléphone. Tout point non vérifié est écrit « non fait ».
+- [ ] **Step 4 (recette, vraies données) :** avant la reprise en production, sauvegarder `reglages.json` et le dernier `charte_empreinte` ; après le déploiement, vérifier sur la VRAIE préparation suivante que `charte_empreinte`, la durée cible, le ton, la période et les noms de lots sont identiques à la veille ;  modifier un programme à l'écran, constater la date d'effet affichée, vérifier que la génération suivante la prend ; refuser un genre sur une playlist et vérifier sur la vraie série qu'aucun titre de ce genre n'est présent ; écouter un échantillon de genre sur le téléphone. Tout point non vérifié est écrit « non fait ».
 - [ ] **Step 5:** Mettre à jour `docs/api.md`, la mémoire du projet, et le compte rendu final.

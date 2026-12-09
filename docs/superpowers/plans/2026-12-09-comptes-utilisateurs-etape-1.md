@@ -788,40 +788,55 @@ testWidgets('supprimer avec confirmation ; compte administrateur sans Supprimer 
 
 ---
 
-### Task 13: recette de bout en bout avec les vraies données
+### Task 13: recette de bout en bout avec les vraies données (réécrite après la revue finale de Fable)
 
 Autorisations permanentes du Directeur : déployer le service, relancer, fusionner une PR de ce dépôt aux tests verts.
 Tout ce qui n'est pas fait ci-dessous est écrit « non fait » dans le compte rendu ; l'étape n'est pas « terminée » sans
-cette recette.
+cette recette. Ce que fait le Directeur lui-même est marqué **[Directeur]**.
 
-- [ ] **Étape 1 : preuve sur une copie des vraies données (service arrêté pour la copie seulement, ou copie à chaud entre
-  deux segments).** Sur le serveur : copie du volume de données dans un dossier jetable ; avec le code `afe004b`
-  (worktree) : `python -m tests.instantane_comptes --donnees <copie_A> --sortie avant.json` ; avec la branche `comptes` sur
-  une seconde copie identique : `python -m serveur.inventaire releve <copie_B> inv_avant.json`, amorçage
-  (`COMPTE_DIRECTEUR_MOT_DE_PASSE` provisoire tiré au hasard, jamais affiché), connexion, changement imposé, puis
-  `python -m tests.instantane_comptes --donnees <copie_B> --sortie apres.json` (jeton de service **et** session) et
-  `releve <copie_B> inv_apres.json`. Attendu : `avant.json` = `apres.json` à l'octet ;
-  `serveur.inventaire comparer inv_avant.json inv_apres.json` → code 0, seuls `comptes/registre.json` et
-  `comptes/sessions.json` ajoutés. Copies effacées ensuite. `tests.test_lots_genres` vert sur la branche (instantané des
-  consignes inchangé).
-- [ ] **Étape 2 : déploiement.** Relevé `releve /data inv_vivant_avant.json` dans le conteneur ; le Directeur pose
-  `COMPTE_DIRECTEUR_MOT_DE_PASSE` (`lancer.py service secrets …`, saisie au terminal) ; déploiement
-  (`py -3.12 lancer.py service deployer --dossier "C:\Users\maxim\Downloads\Emission_Trajet"`) entre deux segments ;
-  journal (`lancer.py service journal`) : « compte du Directeur : créé ». Relevé après et
-  `comparer … --ignorer-recents-depuis <instant du premier relevé>` : conforme, l'activité normale listée à part.
-- [ ] **Étape 3 : téléphone du Directeur.** APK de la branche `comptes` construit au serveur et installé ; l'application
-  reste connectée avec l'ancien jeton (Review Focus 2) ; « Se connecter avec mon identifiant » ; connexion
-  `maximus95380` ; changement imposé du mot de passe provisoire (et de tout mot de passe déjà communiqué en conversation) ;
-  le Directeur retrouve Programmes, Émissions, Playlists, Générations, voix, charte à l'identique.
-- [ ] **Étape 4 : sécurité réelle.** Six mauvais mots de passe → délai affiché ; déconnexion puis ancien jeton de session
-  refusé (401) ; création d'un compte d'essai par l'administration de l'application, connexion avec lui sur le même
-  téléphone → changement imposé, puis « Votre radio n'est pas encore ouverte… » sur chaque onglet ; suppression du compte
-  d'essai ; `lancer.py service journal --lignes 500` ne contient ni mot de passe, ni jeton, ni empreinte (recherche des
-  valeurs connues de l'essai). Le secret `COMPTE_DIRECTEUR_MOT_DE_PASSE` est retiré.
+- [ ] **Étape 0 : garde-fous avant tout.** Sauvegarde du volume de données (archive datée ; taille et espace disque libre
+  vérifiés pour les deux copies de l'étape 1) ; image actuelle du service gardée (retour arrière : redéployer l'ancienne
+  image ; l'ancien APK et le jeton `lancer.py service jeton` restent à portée) ; vérifier qu'aucune préparation
+  d'émission ne tourne (Générations) ; déployer entre deux segments (jamais autour de 17:00 heure de Paris ni pendant la
+  nuit de génération).
+- [ ] **Étape 1 : preuve sur une copie des vraies données.** Copie du volume dans deux dossiers jetables A et B.
+  Avec le code `afe004b` (worktree) : `python -m tests.instantane_comptes --donnees <A> --sortie avant.json`. Avec la
+  branche `comptes` sur B : relevé `python -m serveur.inventaire releve <B> inv_avant.json`, amorçage avec un mot de
+  passe provisoire tiré au hasard (jamais affiché), connexion, changement imposé, puis
+  `python -m tests.instantane_comptes --donnees <B> --sortie apres.json` (jeton de service **et** session) et relevé
+  `inv_apres.json`. Attendu : `avant.json` = `apres.json` à l'octet ; `comparer inv_avant.json inv_apres.json` → code 0,
+  seuls `comptes/registre.json` et `comptes/sessions.json` ajoutés. Copies effacées. `tests.test_lots_genres` vert.
+  (Le relevé « avant » du volume vivant n'est PAS faisable avec l'ancienne image : elle n'a pas `inventaire.py` et son
+  système de fichiers est en lecture seule ; la preuve se fait sur la copie, et sur le vivant par comparaison des
+  réponses des routes de lecture avant/après le déploiement.)
+- [ ] **Étape 2 : déploiement.** **[Directeur]** pose `COMPTE_DIRECTEUR_MOT_DE_PASSE`
+  (`py -3.12 lancer.py service secrets …`, saisie au terminal, jamais dans un fichier ; le secret étant déclaré, la
+  plateforme refuse tout déploiement tant qu'il n'est pas posé, une valeur vide étant acceptée). Enregistrer les réponses
+  des routes de lecture avec le jeton de service (avant). Déploiement
+  (`py -3.12 lancer.py service deployer --dossier "C:\Users\maxim\Downloads\Emission_Trajet"`) ; journal
+  (`lancer.py service journal`, `--lignes` au plus 200) : « compte du Directeur : créé » ; mêmes routes (après) : à
+  l'octet près pour tout ce qui ne dépend pas de l'heure. **Avant** que le téléphone quitte l'ancien jeton : valider
+  `POST /connexion` en production avec un compte d'essai créé par le jeton de service (changement imposé, 409 sur les
+  routes de données), puis le supprimer. Vérifier l'adresse réelle que voit le service derrière le mandataire
+  (poser `MANDATAIRES_DE_CONFIANCE` si toutes les connexions ont la même adresse) et que `/ecoute` marche toujours.
+- [ ] **Étape 3 : téléphone du Directeur.** APK de la branche `comptes` construit au serveur, adresse en https ;
+  **[Directeur]** autorise l'installation ; l'application reste connectée avec l'ancien jeton ; « Se connecter avec mon
+  identifiant » (annuler : la session par jeton reste intacte) ; connexion `maximus95380` ; **[Directeur]** choisit son
+  mot de passe définitif au changement imposé (et change tout mot de passe déjà communiqué en conversation) ; retrouve
+  Programmes, Émissions, Playlists, Générations, voix, charte à l'identique ; la lecture d'un titre continue ; après un
+  redéploiement, la session survit.
+- [ ] **Étape 4 : sécurité réelle.** Mot de passe courant refusé au changement ; six mauvais mots de passe → délai
+  affiché ; déconnexion puis ancien jeton de session refusé (401), y compris depuis un écran ouvert pendant une lecture ;
+  compte d'essai créé par l'administration de l'application, connexion sur le même téléphone → changement imposé, puis
+  « Votre radio n'est pas encore ouverte… » ; suppression du compte d'essai ; retour arrière du téléphone vers l'ancien
+  jeton testé ; secours `comptes_cli reinitialiser` dans le conteneur éprouvé ; le journal du service (pas seulement
+  celui de la plateforme, qui masque les secrets) ne contient ni mot de passe, ni jeton, ni empreinte (recherche des
+  valeurs connues de l'essai). **[Directeur]** retire le secret (valeur vide) puis redéploie.
 - [ ] **Étape 5 : une nuit de génération réelle** se déroule comme avant (Générations, alertes, heure de fin comparées à
-  la nuit précédente ; FM_Stats non ralenti).
+  la nuit précédente ; FM_Stats non ralenti) ; vérifier aussi la Carte Blanche du 2026-12-11 et la préparation de 17:00.
 - [ ] **Étape 6 : compte rendu** au Directeur (heure de Paris) : ce qui est fait, ce qui est « non fait », points pour
-  l'étape 2 ; PR des deux dépôts, fusion aux tests verts selon l'autorisation permanente.
+  l'étape 2 ; PR des deux dépôts (signaler le fichier sans rapport `docs/superpowers/plans/2026-12-08-recherche-web-emissions.md`
+  entré dans le commit bf4c864), fusion aux tests verts selon l'autorisation permanente.
 
 ---
 

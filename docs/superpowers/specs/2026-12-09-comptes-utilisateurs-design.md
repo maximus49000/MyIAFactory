@@ -193,10 +193,10 @@ son historique ; chaque compte membre y fait référence par une entrée de son 
 
 - **Création** : depuis Programmes, « Playlist avec quelqu'un » ; choix du membre parmi les comptes ; l'autre compte
   accepte (une invitation visible dans son Programmes). Mêmes champs qu'une playlist (origine, durée, genres).
-- **Pondération (décision du Directeur)** : chaque membre règle **la part de l'autre** dans la playlist, de 0 % (rien
-  qui vienne de l'autre : que ses propres goûts) à 100 % (que du contenu venant de l'autre) ; 50 % par défaut. Les deux
-  réglages peuvent différer : **proposition (mon choix, à confirmer)** : la part effective de A est la moyenne de
-  (100 % moins ce que A donne à B) et de ce que B donne à A ; l'écran montre le résultat effectif aux deux. Profil de
+- **Pondération (décision du Directeur)** : un **seul réglage partagé**, la part de chacun, qui part de **50/50** et
+  reste modifiable ; chaque membre peut le modifier (la dernière modification vaut, l'autre la voit). De 0 % (rien qui
+  vienne de l'autre) à 100 % (que du contenu venant de l'autre) pour la part de l'autre. Ma lecture de « 50/50 et
+  modifiable » : cela remplace la moyenne de deux réglages que j'avais proposée. Profil de
   goûts fusionné dans le service : poids des artistes de chacun multipliés par sa part effective ; titres « favoris » tirés des deux listes au prorata ;
   « découverte » = titre aimé par aucun des deux ; genres refusés de chacun appliqués.
 - **Une génération**, stockée dans `partages/<id>/`, servie aux deux ; visible dans le Programmes de chacun avec la

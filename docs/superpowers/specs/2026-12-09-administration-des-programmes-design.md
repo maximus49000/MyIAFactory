@@ -23,6 +23,8 @@ déploiement.
 5. Une modification ne touche **jamais** un programme déjà fabriqué : elle s'applique à la génération du lendemain.
 6. L'ordre de génération actuel est conservé (voir « Ordre de génération »).
 7. Une interface simple et soignée : pas de longues listes (voir « Interface »).
+8. **Prochaine diffusion** : dans les listes de départ (onglets Émissions et Playlists), chaque émission et chaque
+   podcast affiche la date et l'heure de sa prochaine diffusion (voir « Prochaine diffusion »).
 
 ## Non-objectifs
 
@@ -103,6 +105,18 @@ Chaque modification crée une nouvelle `version` avec `effectif_a_partir_du` = l
 d'un jour J lit la version effective à J. Une émission ou un lot déjà préparé, en cours ou terminé n'est jamais retouché ;
 l'application affiche « s'appliquera à partir du <jour> ». La suppression suit la même règle (le programme disparaît à
 partir du lendemain ; ses fabrications passées restent écoutables).
+
+## Prochaine diffusion (demande du Directeur, 2026-12-09)
+
+Chaque programme actif affiche, dans les listes de départ, « Prochaine : jeudi 10 décembre à 06:45 ».
+- Émission : le prochain jour de `jours` (aujourd'hui compris si l'heure de début n'est pas passée) à `periode.debut`,
+  heure de Paris. Pendant sa plage (début à fin) : « En cours ».
+- Playlist (podcast) : le prochain jour de `jours` à `horaire.disponible` (00:00 aujourd'hui, les podcasts étant prêts à
+  minuit). Une fois disponible dans la journée : « Disponible depuis 00:00 ».
+- Programme désactivé : « Désactivé », sans date. Programme sans jour : pas de ligne.
+- Calculé par le service (`prochaine_diffusion` dans `GET /programmes`, avec le fuseau de Paris) pour que l'application et
+  le service ne divergent jamais ; l'application ne fait que formater. Affiché aussi sur les cartes de l'onglet
+  Programmes. Une modification d'horaire met la date à jour pour les jours qui ne sont pas encore générés.
 
 ## Ordre de génération (inchangé)
 

@@ -789,6 +789,58 @@ testWidgets('suppression : nouveau texte de confirmation', ...);
 
 ---
 
+### Task 12: application — plusieurs comptes Spotify par utilisateur (ajout du Directeur du 2026-12-10, à exécuter après la tâche 8 et avant la tâche 11)
+
+**Demande du Directeur :** « J'ai changé de compte Spotify et cela lance toujours Spotify sur mon premier compte. Je souhaite,
+pour un même utilisateur, pouvoir lier plusieurs comptes Spotify et sélectionner vers lequel on reverse la musique. » Décision :
+le compte choisi sert à **lancer la musique** ; les **goûts** (likes, profil) restent ceux du compte Spotify **principal**
+(le premier lié), avec une case « ce compte alimente mes goûts » par compte, décochée par défaut pour les suivants.
+
+**Causes constatées du défaut actuel (à corriger toutes les deux) :** (1) la liaison par le navigateur du téléphone réutilise la
+session Spotify déjà ouverte et reprend le premier compte sans le dire ; l'application n'affiche jamais quel compte est lié ;
+(2) le lecteur intégré (`PontSpotifyWeb`, jeton du compte lié) est essayé d'abord, mais s'il échoue l'application bascule en
+silence sur l'App Remote du Spotify du téléphone, connecté au premier compte (`lib/services/fabrique_morceaux.dart`,
+`PontSpotifyBascule`).
+
+**Files:**
+- Create: `lib/spotify/comptes_spotify.dart`, `lib/ecrans/comptes_spotify_ecran.dart`, `test/spotify/comptes_spotify_test.dart`,
+  `test/ecrans/comptes_spotify_ecran_test.dart`
+- Modify: `lib/spotify/liaison.dart`, `lib/spotify/autorisation.dart`, `lib/spotify/lecture_spotify.dart` (lire `GET /v1/me` :
+  `id`, `display_name`), `lib/ecrans/spotify_section.dart`, `lib/services/fabrique_morceaux.dart`,
+  `lib/services/pont_spotify_bascule.dart`, `lib/spotify/synchro.dart`, `lib/etat/fin_de_session.dart`
+
+**Interfaces:**
+- Produces: `class CompteSpotify {String id; String nom; bool principal; bool alimenteGouts;}` ; `class ComptesSpotify` (au-dessus de
+  `StockageSecretPrefixe`) : `Future<List<CompteSpotify>> liste()`, `Future<CompteSpotify> ajouter()` (autorisation avec
+  `show_dialog=true` ; lit `/v1/me` pour l'identifiant et le nom affichés ; refuse un compte déjà lié : « Ce compte Spotify est déjà
+  lié. »), `Future<void> choisirPourLaLecture(String id)`, `Future<void> retirer(String id)`, `Future<void> alimenteGouts(String id, bool)`,
+  `String? idActif`. Clés par compte Spotify : `<préfixe du compte radio>spotify.<idSpotify>.rafraichissement` etc. ; le compte
+  principal d'un téléphone existant est **migré sans perte** : ses clés actuelles (`spotify_rafraichissement`…) sont lues comme celles
+  du premier compte lié (le Directeur ne perd pas sa liaison), son identifiant et son nom étant lus au premier lancement.
+- `LiaisonSpotify` travaille toujours pour le compte ACTIF ; changer de compte actif vide les accès gardés en mémoire
+  (`oublierAcces()`), arrête la lecture en cours et efface les reprises de lecture.
+- Lecture : le lecteur intégré joue avec le jeton du compte actif ; **le repli sur l'App Remote du Spotify du téléphone n'est permis que
+  si le compte connecté dans ce Spotify est le compte actif** (vérifier par `PontSpotifySdk` si l'API le permet ; sinon repli
+  désactivé et message clair : « Le lecteur intégré n'a pas démarré pour le compte <nom>. Ouvrez Spotify, vérifiez que ce compte est
+  connecté, ou choisissez un autre compte. ») ; jamais de bascule silencieuse vers un autre compte. L'écran affiche en permanence
+  le nom du compte actif.
+- Goûts : la synchronisation (`synchro.dart`) n'utilise que les comptes cochés « alimente mes goûts » (le principal par défaut).
+
+- [ ] **Step 1: écrire les tests** (noms exacts) : `ajouter : force l'écran de choix du compte (show_dialog)`, `ajouter : refuse un compte déjà lié`,
+  `un téléphone existant : le compte actuel devient le principal sans perte`, `choisir : les accès du précédent sont oubliés et la
+  lecture arrêtée`, `retirer le compte actif : repasse au principal, jamais à un compte non choisi`, `retirer le dernier compte : liaison vide
+  proprement`, `repli App Remote refusé quand le compte du téléphone n'est pas le compte actif : message, pas de lecture`, `goûts : seuls les
+  comptes cochés sont synchronisés`, `changement de compte radio : aucun compte Spotify du compte précédent n'est visible`, widget `écran Mes comptes
+  Spotify : noms, actif, principal, ajouter, utiliser, retirer (confirmation)`. Aucun jeton dans un journal, un message ou un test réel.
+- [ ] **Step 2: lancer au serveur** puis voir échouer ; **Step 3: implémenter** ; **Step 4: relancer** ces fichiers plus `test/widget_test.dart`
+  `test/ecrans/session_securite_test.dart test/etat/connexion_comptes_test.dart` et la suite complète à la fin.
+- [ ] **Step 5: compilation de l'APK avec `--dart-define=HOTE_RETOUR=…`** (sinon l'adresse de retour Spotify devient `exemple.invalid` : erreur
+  `redirect_uri` constatée le 2026-12-10) puis recette sur le téléphone : lier un second compte, voir son nom, le choisir, lancer un titre,
+  vérifier dans Spotify que la lecture est sur ce compte.
+- [ ] **Step 6: commit** `Comptes 2, tâche 12 : plusieurs comptes Spotify par utilisateur`.
+
+---
+
 ### Task 11: recette de bout en bout avec les vraies données
 
 Autorisations permanentes du Directeur : déployer le service, relancer, fusionner une PR de ce dépôt aux tests verts.

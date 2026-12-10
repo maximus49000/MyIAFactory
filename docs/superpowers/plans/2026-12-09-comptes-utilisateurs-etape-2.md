@@ -824,6 +824,7 @@ silence sur l'App Remote du Spotify du téléphone, connecté au premier compte 
   désactivé et message clair : « Le lecteur intégré n'a pas démarré pour le compte <nom>. Ouvrez Spotify, vérifiez que ce compte est
   connecté, ou choisissez un autre compte. ») ; jamais de bascule silencieuse vers un autre compte. L'écran affiche en permanence
   le nom du compte actif.
+- **Encart « Spotify » (demande du Directeur du 2026-12-10) :** un seul écran/encart « Spotify » réunit TOUT ce qui concerne Spotify : comptes liés (nom, actif, principal), ajout/retrait, Client ID (replié sous « Avancé » tant que celui du service existe), état de la liaison et dernière synchronisation des goûts (« Mettre à jour »), lecteur utilisé (intégré / Spotify du téléphone) et son état, aide « compte non autorisé », abonnement Premium requis. Rien de Spotify ne reste dispersé ailleurs dans les paramètres (`spotify_section.dart` y est fondu ; les autres écrans y renvoient par un lien « Régler Spotify »).
 - Goûts : la synchronisation (`synchro.dart`) n'utilise que les comptes cochés « alimente mes goûts » (le principal par défaut).
 
 - [ ] **Step 1: écrire les tests** (noms exacts) : `ajouter : force l'écran de choix du compte (show_dialog)`, `ajouter : refuse un compte déjà lié`,
@@ -838,6 +839,27 @@ silence sur l'App Remote du Spotify du téléphone, connecté au premier compte 
   `redirect_uri` constatée le 2026-12-10) puis recette sur le téléphone : lier un second compte, voir son nom, le choisir, lancer un titre,
   vérifier dans Spotify que la lecture est sur ce compte.
 - [ ] **Step 6: commit** `Comptes 2, tâche 12 : plusieurs comptes Spotify par utilisateur`.
+
+---
+
+### Task 13: application — refonte de l'ergonomie des paramètres (ajout du Directeur du 2026-12-10, après les tâches 9 et 12, avant la tâche 11)
+
+**Demande du Directeur :** « On reverra l'UX des paramètres : la liste à la Prévert n'est pas claire et risque de mauvais paramétrage. »
+Cette tâche est d'abord une **conception à valider par le Directeur sur maquette**, puis un chantier d'implémentation : rien n'est codé avant
+son accord sur la maquette (compte d'abord, code ensuite).
+
+- [ ] **Step 1: inventaire** de tout ce qui est réglable dans l'application (écrans `reglages_ecran.dart`, `spotify_section.dart`, `mes_voix_ecran.dart`,
+  `comptes_admin_ecran.dart`, `enfants_ecran.dart`, programmes, lots, séries, coûts…), avec pour chaque réglage : où il est, ce qu'il change,
+  qui peut le changer (utilisateur / administrateur), s'il est dangereux (coût, arrêt de génération, suppression, filtre explicite), et son défaut.
+- [ ] **Step 2: proposition de regroupement** : peu de rubriques claires (par exemple Mon compte, Spotify, Voix, Mes émissions et playlists, Coûts et
+  abonnement, Enfants, Administration réservée au Directeur), réglages courants visibles et réglages rares sous « Avancé », phrases claires
+  (ce que ça change, valeur recommandée), valeurs dangereuses protégées (confirmation avec conséquence écrite, jamais d'enregistrement
+  automatique d'une valeur à risque), validation à l'enregistrement avec message en français, bouton « Rétablir les valeurs recommandées ».
+  Livrable : un document de conception `docs/superpowers/specs/AAAA-MM-JJ-ux-parametres-design.md` et **une maquette** (écrans de la
+  navigation et de deux rubriques) montrée au Directeur ; **attendre son accord**.
+- [ ] **Step 3 (après accord) : plan d'implémentation détaillé** et exécution par tâches, tests widget par rubrique, aucun réglage perdu
+  (chaque réglage de l'inventaire retrouvé à sa nouvelle place : test de couverture par l'inventaire), compilation de l'APK avec
+  `--dart-define=HOTE_RETOUR=…`.
 
 ---
 

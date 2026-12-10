@@ -878,6 +878,22 @@ son accord sur la maquette (compte d'abord, code ensuite).
 
 **Tests (au minimum)** : un compte ouvert avec préférences a ses poids dans ses goûts **avant** le premier passage du planificateur (test d'ordre) ; sans préférences, comportement inchangé (instantanés identiques) ; préférences invalides refusées avec message en français ; l'étape reprend après redémarrage de l'application ; aucune préférence du Directeur n'est visible ou copiée ; seuls les lots de playlists demandées du jour de création sont copiés (aucune émission, aucun lot antérieur, pas la playlist enfants) ; sans lot prêt côté maître : rien copié, pas d'erreur ; l'ouverture n'est jamais bloquée par la copie ; un lot copié n'est pas régénéré par le planificateur.
 
+### Task 15: catalogue enfants élargi (demande du Directeur du 2026-12-10)
+
+**Demande (verbatim)** : « Et regarde plus large pour prendre en compte un maximum de musique pour enfant ! C'est moi qui vérifie pour ceux de tous et chacun pourra rajouter ses musiques pour son / ses enfants. »
+**Constat** : le catalogue livré (commit 0d3e170) = 61 albums, contrôlés le 2026-12-10 : 53 « sûr » vérifiés, 8 « proposé » (série attendue différente du nom réel). `outils.catalogue_enfants chercher` n'a que 4 requêtes fixes (berceuses, comptines, contes pour enfants, yoga enfants) + noms de séries.
+**À faire** : élargir fortement les requêtes de `chercher` (séries, artistes, thèmes d'enfance : animaux, dinosaures, voitures, princesses, nuit/dodo, voyage en voiture, anniversaire, fêtes, apprentissage, langues, instruments, classique pour enfants, bande originale jeunesse, etc.), tout entre en « proposé » non vérifié, listé nommément ; le Directeur coche seul (aucune liste d'artistes de confiance) ; filtre explicite inchangé ; chacun peut ajouter ses albums pour ses enfants (existe : sources « ajoutées », par compte : à vérifier que c'est bien propre à l'utilisateur). Les 8 déclassés : le Directeur décide.
+
+### Task 16: thèmes d'émission larges et mot libre (demande du Directeur du 2026-12-10)
+
+**Demande (verbatim)** : « concernant les types des émissions je souhaite que l'on voit large comme thème (littérature sport etc. Voit large et propose pleins de thèmes. L'utilisateur pourra lui aussi proposer des thèmes via un mot libre. »
+**À faire** : un catalogue de thèmes d'émission très large (littérature, sport, cinéma, sciences, histoire, cuisine, voyage, jeux vidéo, technologie, économie, nature, humour, etc.) proposé à la création/édition d'une émission (assistant et paramètres), plus un champ « mot libre » ; le thème choisi pilote le contenu des chroniques (consigne de rédaction + sources) ; validations (longueur, caractères, refus du contenu inapproprié), limites par compte, jamais de blocage de génération. Conception à faire (brainstorming) avant le code : où le thème entre dans la préparation, quelles sources, coût.
+
+### Task 17: thèmes de playlists larges (situation, type de son) et mot libre (demande du Directeur du 2026-12-10)
+
+**Demande (verbatim)** : « Pareil pour les playlists si je crée une playlist je peux définir aussi un thème particulier (une situation / un type de son / etc). Pareil voit large pour les thématiques potentielles des playlists »
+**À faire** : à la création d'une playlist, un thème particulier au choix dans un catalogue large (situations : route, sport, travail, soirée, endormissement, cuisine, ménage, voyage… ; types de son : acoustique, électro, instrumental, années 80…) plus un mot libre ; branché sur la thématique existante des playlists (`thematique`, modes par jour/fixe) ; mêmes validations et limites que la tâche 16.
+
 ### Task 11: recette de bout en bout avec les vraies données
 
 Autorisations permanentes du Directeur : déployer le service, relancer, fusionner une PR de ce dépôt aux tests verts.

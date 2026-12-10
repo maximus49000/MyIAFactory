@@ -62,8 +62,8 @@ Plan : `docs/superpowers/plans/2026-12-09-playlist-enfants.md`.
   lot), le planificateur génère alors le lot du jour et du lendemain s'il manque ; les modifications suivantes suivent la
   règle des playlists (J+2) — why : le Directeur veut écouter vite — cost if wrong : un lot de plus généré le premier
   jour.
-- Ruling : durée cible par défaut 3 600 s (une heure), part de musique 0,95, adresse « tu » — why : écoute d'enfant en
-  voiture, plus courte que les lots de 3 h — cost if wrong : un réglage du programme.
+- Ruling : durée cible par défaut 3 600 s (une heure), part de musique 0,95, adresse « tu » — why : écoute d'enfant dans la journée,
+  plus courte que les lots de 3 h — cost if wrong : un réglage du programme.
 
 ### 2. Sources et choix des titres
 

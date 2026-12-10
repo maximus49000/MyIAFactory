@@ -864,6 +864,20 @@ son accord sur la maquette (compte d'abord, code ensuite).
 
 ---
 
+### Task 14: récupération des préférences à la création de la radio (ajout du Directeur du 2026-12-10, après les tâches 9 et 13, avant la tâche 11)
+
+**Demande du Directeur (verbatim)** : « dans l'interface de création de compte, on rajoute une étape de récupération des préférences pour pouvoir transmettre les poids dès la première génération. »
+
+**Constat qui commande la conception** (journal du 2026-12-10, compte test1) : la génération d'un compte démarre dès l'ouverture de sa radio (ses lots, quelques secondes après). Les routes `/gouts*` ne sont pas disponibles avant l'ouverture (seules les routes de `/radio` le sont). Les préférences doivent donc être **saisies avant l'ouverture et écrites par l'ouverture elle-même, avant que le planificateur voie le compte**, sinon la première génération part sans poids.
+
+**Conception retenue (à confirmer par le Directeur, défauts proposés)**
+- Service : le brouillon de radio porte un bloc `gouts` facultatif (genres voulus/refusés avec poids 0–100 %, artistes préférés) ; l'ouverture l'écrit dans les goûts du compte, en même temps que le reste, avant la mise en service du compte (même atomicité que `radio.json` écrit en dernier). Mêmes validations que `PUT /gouts` et `PUT /gouts/genres` ; blocs absents = comportement actuel (aucun changement).
+- Application : une étape « Vos goûts » dans l'assistant (Task 9), entre le choix des playlists et l'ouverture : catalogue de genres (`GET /genres/catalogue`) avec curseurs de poids, genres refusés, artistes préférés ; « Passer » possible ; reprise après interruption comme les autres étapes.
+- Si un compte Spotify est déjà lié à ce moment, proposer de partir de ses « j'aime » : hors de cette tâche (dépend de la tâche 12), proposé seulement en option.
+- Question ouverte du Directeur (même message) : copier la radio du jour du compte maître comme contenu de démonstration, plutôt que de générer ? **Non décidé**, ne pas le construire sans réponse.
+
+**Tests (au minimum)** : un compte ouvert avec préférences a ses poids dans ses goûts **avant** le premier passage du planificateur (test d'ordre) ; sans préférences, comportement inchangé (instantanés identiques) ; préférences invalides refusées avec message en français ; l'étape reprend après redémarrage de l'application ; aucune préférence du Directeur n'est visible ou copiée.
+
 ### Task 11: recette de bout en bout avec les vraies données
 
 Autorisations permanentes du Directeur : déployer le service, relancer, fusionner une PR de ce dépôt aux tests verts.

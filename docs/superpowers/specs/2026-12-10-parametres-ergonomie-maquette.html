@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Émission du trajet — maquette des paramètres (tâche 13)</title>
+<style>
+  :root {
+    --fond: #eef0f4; --surface: #fdfbff; --carte: #f3f1f8; --texte: #1b1b21; --gris: #5d5e67; --trait: #d9d8e2;
+    --primaire: #4a55a2; --primaire-clair: #dfe0ff; --sur-primaire: #fff; --tertiaire: #ffd9e2; --sur-tertiaire: #5b1130;
+    --erreur: #ba1a1a; --erreur-clair: #ffdad6; --ok: #1f6b3a; --ok-clair: #d4f3dc; --modif: #7a4d00; --modif-clair: #ffe7bf;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--fond); font-family: Roboto, "Segoe UI", Arial, sans-serif;
+         color: var(--texte); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .intro { color: var(--gris); font-size: 14px; margin: 0 0 20px; max-width: 1100px; }
+  .rangee { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+  .bloc { width: 360px; }
+  .legende { font-size: 13px; color: var(--gris); margin: 0 0 8px; min-height: 34px; }
+  .legende b { color: var(--texte); }
+  .tel { position: relative; width: 360px; min-height: 900px; background: var(--surface); border: 10px solid #222;
+         border-radius: 34px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.18); display: flex; flex-direction: column; }
+  .statut { height: 24px; font-size: 12px; display: flex; justify-content: space-between; padding: 4px 16px 0; color: var(--gris); }
+  .barre { height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 12px; font-size: 20px; }
+  .barre .ico { font-size: 22px; width: 28px; text-align: center; color: var(--gris); }
+  .corps { flex: 1; overflow: visible; padding: 4px 14px 14px; }
+  .recherche { display: flex; align-items: center; gap: 10px; background: var(--carte); border-radius: 28px; height: 48px;
+               padding: 0 16px; color: var(--gris); font-size: 15px; margin-bottom: 12px; }
+  .rubrique { display: flex; gap: 14px; align-items: center; padding: 11px 12px; border-radius: 14px; background: var(--carte);
+              margin-bottom: 8px; }
+  .rubrique .pastille { width: 40px; height: 40px; border-radius: 50%; background: var(--primaire-clair); display: flex;
+                        align-items: center; justify-content: center; font-size: 19px; flex: none; }
+  .rubrique .txt { flex: 1; min-width: 0; }
+  .rubrique .t { font-size: 15.5px; font-weight: 500; }
+  .rubrique .s { font-size: 12.5px; color: var(--gris); }
+  .rubrique .r { font-size: 12.5px; color: var(--primaire); margin-top: 1px; }
+  .rubrique .chev { color: var(--gris); font-size: 18px; }
+  .admin-tag { font-size: 10.5px; background: var(--tertiaire); color: var(--sur-tertiaire); border-radius: 8px; padding: 1px 6px;
+               margin-left: 6px; vertical-align: 2px; }
+  .sep { font-size: 12px; color: var(--gris); text-transform: uppercase; letter-spacing: .06em; margin: 14px 4px 6px; }
+  .phrase { font-size: 13px; color: var(--gris); margin: 0 2px 10px; }
+  .reglage { padding: 10px 4px 12px; border-bottom: 1px solid var(--trait); }
+  .reglage .haut { display: flex; align-items: center; gap: 8px; }
+  .reglage .nom { flex: 1; font-size: 15px; }
+  .reglage .val { font-size: 14px; font-weight: 500; }
+  .reglage .aide { font-size: 12.5px; color: var(--gris); margin-top: 2px; }
+  .badge { font-size: 11px; border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
+  .badge.reco { background: var(--ok-clair); color: var(--ok); }
+  .badge.modif { background: var(--modif-clair); color: var(--modif); }
+  .reco-ligne { font-size: 12px; color: var(--ok); margin-top: 4px; }
+  .curseur { position: relative; height: 22px; margin: 8px 4px 0; }
+  .curseur .piste { position: absolute; top: 9px; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--primaire-clair); }
+  .curseur .plein { position: absolute; top: 9px; left: 0; height: 4px; border-radius: 2px; background: var(--primaire); }
+  .curseur .bouton { position: absolute; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--primaire);
+                     margin-left: -9px; }
+  .curseur .repere { position: absolute; top: -2px; width: 2px; height: 26px; background: var(--ok); margin-left: -1px; opacity: .7; }
+  .segments { display: flex; border: 1px solid #77767f; border-radius: 20px; overflow: hidden; margin-top: 8px; }
+  .segments span { flex: 1; text-align: center; font-size: 13.5px; padding: 7px 0; border-right: 1px solid #77767f; }
+  .segments span:last-child { border-right: 0; }
+  .segments .sel { background: var(--primaire-clair); font-weight: 500; }
+  .interrupteur { width: 46px; height: 26px; border-radius: 13px; background: var(--primaire); position: relative; flex: none; }
+  .interrupteur::after { content: ""; position: absolute; right: 4px; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+  .avance { margin-top: 12px; border: 1px solid var(--trait); border-radius: 14px; padding: 12px 14px; display: flex;
+            align-items: center; gap: 10px; background: #fff; }
+  .avance .t { flex: 1; font-size: 15px; font-weight: 500; }
+  .avance .s { font-size: 12.5px; color: var(--gris); font-weight: 400; }
+  .avance-ouvert { margin-top: 12px; border: 1px solid var(--trait); border-radius: 14px; padding: 4px 12px 6px; background: #fff; }
+  .avance-ouvert .entete { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 15px; font-weight: 500;
+                           border-bottom: 1px solid var(--trait); }
+  .avance-ouvert .reglage:last-child { border-bottom: 0; }
+  .inhabituel { font-size: 12px; color: var(--modif); margin-top: 6px; }
+  .bouton-plein { display: block; text-align: center; background: var(--primaire); color: var(--sur-primaire); border-radius: 22px;
+                  padding: 11px 0; font-size: 14.5px; font-weight: 500; margin-top: 14px; }
+  .bouton-contour { display: block; text-align: center; border: 1px solid #77767f; color: var(--primaire); border-radius: 22px;
+                    padding: 10px 0; font-size: 14.5px; font-weight: 500; margin-top: 10px; }
+  .lien { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--trait); }
+  .lien .txt { flex: 1; }
+  .lien .t { font-size: 15px; }
+  .lien .s { font-size: 12.5px; color: var(--gris); }
+  .voile { position: absolute; inset: 0; background: rgba(0,0,0,.42); display: flex; align-items: center; justify-content: center;
+           padding: 22px; }
+  .dialogue { background: var(--surface); border-radius: 26px; padding: 22px 22px 14px; width: 100%; }
+  .dialogue .ico { text-align: center; font-size: 24px; color: var(--erreur); }
+  .dialogue h3 { font-size: 20px; font-weight: 400; margin: 8px 0 12px; text-align: center; }
+  .dialogue p { font-size: 14px; color: var(--gris); margin: 0 0 10px; line-height: 1.45; }
+  .dialogue ul { margin: 0 0 10px; padding-left: 18px; font-size: 13.5px; color: var(--texte); }
+  .dialogue li { margin-bottom: 5px; }
+  .dialogue .actions { display: flex; justify-content: flex-end; gap: 18px; margin-top: 10px; font-size: 14.5px; font-weight: 500;
+                       color: var(--primaire); }
+  .dialogue .actions .danger { color: var(--erreur); }
+  .carte { background: var(--carte); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .carte h4 { margin: 0 0 6px; font-size: 15.5px; font-weight: 500; }
+  .puce { display: inline-block; font-size: 12px; border: 1px solid #77767f; border-radius: 8px; padding: 3px 8px; margin: 0 4px 6px 0; }
+  .case { display: flex; align-items: center; gap: 10px; font-size: 14px; margin: 4px 0 8px; }
+  .case i { width: 18px; height: 18px; border-radius: 3px; background: var(--primaire); color: #fff; font-style: normal;
+            font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .case i.vide { background: #fff; border: 2px solid #77767f; }
+  .petits { display: flex; gap: 8px; flex-wrap: wrap; }
+  .petits span { font-size: 13px; border: 1px solid #77767f; border-radius: 18px; padding: 6px 12px; color: var(--primaire); }
+  .petits span.plein { background: var(--primaire); color: #fff; border-color: var(--primaire); }
+  .note { font-size: 12.5px; color: var(--gris); margin-top: 6px; }
+  .flou { filter: blur(0.6px); opacity: .9; }
+</style>
+</head>
+<body>
+
+<h1>Émission du trajet — paramètres regroupés (maquette, tâche 13)</h1>
+<p class="intro">Maquette statique à valider par le Directeur avant tout code. Libellés tels que l'application les
+afficherait. Les numéros entre crochets renvoient à l'inventaire du document de conception
+(<code>2026-12-10-parametres-ergonomie-design.md</code>). Les valeurs montrées sont des exemples.</p>
+
+<div class="rangee">
+
+  <!-- 1. Accueil -->
+  <div class="bloc">
+    <p class="legende"><b>1. Accueil « Paramètres »</b> (roue crantée) : une carte par rubrique, une phrase, un résumé. Vue du Directeur.</p>
+    <div class="tel">
+      <div class="statut"><span>08:12</span><span>4G ▮▮▮</span></div>
+      <div class="barre"><span class="ico">←</span>Paramètres</div>
+      <div class="corps">
+        <div class="recherche">⌕&nbsp; Rechercher un réglage</div>
+        <div class="rubrique"><div class="pastille">👤</div><div class="txt"><div class="t">Mon compte</div>
+          <div class="s">Nom, mot de passe, déconnexion.</div><div class="r">Maxime · maxime</div></div><span class="chev">›</span></div>
+        <div class="rubrique"><div class="pastille">♫</div><div class="txt"><div class="t">Spotify</div>
+          <div class="s">Comptes Spotify, compte de lecture et goûts.</div><div class="r">Compte de lecture : Maxime</div></div><span class="chev">›</span></div>
+        <div class="rubrique"><div class="pastille">▶</div><div class="txt"><div class="t">Écoute</div>
+          <div class="s">Vitesse, sauts et reprise sur ce téléphone.</div><div class="r">Vitesse 1,00 · saut 15 s</div></div><span class="chev">›</span></div>
+        <div class="rubrique"><div class="pastille">🎙</div><div class="txt"><div class="t">Voix</div>
+          <div class="s">Mes voix, voix du catalogue et rendu des dialogues.</div><div class="r">3 voix · 2 réglages modifiés</div></div><span class="chev">›</span></div>
+        <div class="rubrique"><div class="pastille">📅</div><div class="txt"><div class="t">Émissions et playlists</div>
+          <div class="s">Horaires, musique, genres et voix de chaque programme.</div><div class="r">4 programmes, 3 actifs</div></div><span class="chev">›</span></div>
+        <div class="rubrique"><div class="pastille">🧸</div><div class="txt"><div class="t">Enfants</div>
+          <div class="s">Playlist enfants : filtre, prénom, voix, sources.</div><div class="r">Titres explicites exclus</div></div><span class="chev">›</span></div>
+        <div class="rubrique"><div class="pastille">€</div><div class="txt"><div class="t">Coûts<span class="admin-tag">Directeur</span></div>
+          <div class="s">Consommation du mois.</div><div class="r">12,40 $ ce mois</div></div><span class="chev">›</span></div>
+        <div class="rubrique"><div class="pastille">🛡</div><div class="txt"><div class="t">Administration<span class="admin-tag">Directeur</span></div>
+          <div class="s">Comptes, sessions, réglages communs à toutes les radios.</div><div class="r">2 comptes</div></div><span class="chev">›</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Rubrique Voix -->
+  <div class="bloc">
+    <p class="legende"><b>2. Rubrique « Voix »</b> : réglages courants visibles, pastilles « Recommandé » et « Modifié », « Avancé » replié, bouton « Rétablir ».</p>
+    <div class="tel">
+      <div class="statut"><span>08:13</span><span>4G ▮▮▮</span></div>
+      <div class="barre"><span class="ico">←</span>Voix</div>
+      <div class="corps">
+        <div class="lien"><span>👤</span><div class="txt"><div class="t">Mes voix</div><div class="s">3 voix, dont 1 brouillon</div></div><span>›</span></div>
+        <div class="lien"><span>⊕</span><div class="txt"><div class="t">Créer une voix</div><div class="s">Réutilisable dans toutes les émissions</div></div><span>›</span></div>
+        <div class="lien"><span>♫</span><div class="txt"><div class="t">Voix du catalogue</div><div class="s">Écouter les voix disponibles</div></div><span>›</span></div>
+        <div class="lien"><span>☾</span><div class="txt"><div class="t">Voix des autres émissions</div><div class="s">Celles qui n’ont pas de programme, comme Week-end nuit</div></div><span>›</span></div>
+
+        <div class="sep">Rendu des dialogues</div>
+        <p class="phrase">Prend effet à la préparation suivante.</p>
+        <div class="reglage">
+          <div class="haut"><span class="nom">Vitesse des voix Qwen3</span><span class="val">1,00</span><span class="badge reco">Recommandé</span></div>
+          <div class="aide">Débit de parole des voix Qwen3.</div>
+          <div class="curseur"><div class="piste"></div><div class="plein" style="width:28.5%"></div><div class="repere" style="left:28.5%"></div><div class="bouton" style="left:28.5%"></div></div>
+        </div>
+        <div class="reglage">
+          <div class="haut"><span class="nom">Interruptions entre voix</span><span class="badge modif">Modifié</span></div>
+          <div class="aide">Combien de fois une voix coupe l’autre.</div>
+          <div class="segments"><span>Aucune</span><span>Rares</span><span class="sel">✓ Fréquentes</span></div>
+          <div class="reco-ligne">Recommandé : Rares</div>
+        </div>
+        <div class="avance"><span>⚙</span><div class="t">Avancé<div class="s">Silences, coupures, réactions, phrase d’essai · 8 réglages</div></div><span>▾</span></div>
+        <span class="bouton-plein">Enregistrer</span>
+        <span class="bouton-contour">Rétablir les valeurs recommandées</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Avancé ouvert -->
+  <div class="bloc">
+    <p class="legende"><b>3. Zone « Avancé » ouverte</b> (Voix) : chaque réglage dit ce qu’il change et sa valeur recommandée ; une valeur inhabituelle est signalée sans bloquer.</p>
+    <div class="tel">
+      <div class="statut"><span>08:13</span><span>4G ▮▮▮</span></div>
+      <div class="barre"><span class="ico">←</span>Voix</div>
+      <div class="corps">
+        <div class="avance-ouvert">
+          <div class="entete"><span>⚙</span><span style="flex:1">Avancé</span><span>▴</span></div>
+          <div class="reglage">
+            <div class="haut"><span class="nom">Silence entre deux répliques du même locuteur</span><span class="val">150 ms</span></div>
+            <div class="curseur"><div class="piste"></div><div class="plein" style="width:7.5%"></div><div class="repere" style="left:7.5%"></div><div class="bouton" style="left:7.5%"></div></div>
+            <div class="reco-ligne">Recommandé : 150 ms</div>
+          </div>
+          <div class="reglage">
+            <div class="haut"><span class="nom">Silence au changement de locuteur</span><span class="val">900 ms</span><span class="badge modif">Modifié</span></div>
+            <div class="aide">Pause quand l’autre voix prend la parole.</div>
+            <div class="curseur"><div class="piste"></div><div class="plein" style="width:45%"></div><div class="repere" style="left:6%"></div><div class="bouton" style="left:45%"></div></div>
+            <div class="reco-ligne">Recommandé : 120 ms</div>
+            <div class="inhabituel">Valeur inhabituelle : les dialogues risquent de sembler lents.</div>
+          </div>
+          <div class="reglage">
+            <div class="haut"><span class="nom">Chevauchement après une réplique coupée</span><span class="val">250 ms</span></div>
+            <div class="curseur"><div class="piste"></div><div class="plein" style="width:25%"></div><div class="repere" style="left:25%"></div><div class="bouton" style="left:25%"></div></div>
+          </div>
+          <div class="reglage">
+            <div class="haut"><span class="nom">Fondu de la réplique coupée</span><span class="val">120 ms</span></div>
+            <div class="curseur"><div class="piste"></div><div class="plein" style="width:24%"></div><div class="repere" style="left:24%"></div><div class="bouton" style="left:24%"></div></div>
+          </div>
+          <div class="reglage">
+            <div class="haut"><span class="nom">Réactions courtes mixées sur la réplique</span><div class="interrupteur"></div></div>
+          </div>
+          <div class="reglage">
+            <div class="haut"><span class="nom">Décalage de la réaction</span><span class="val">400 ms</span></div>
+            <div class="curseur"><div class="piste"></div><div class="plein" style="width:20%"></div><div class="repere" style="left:20%"></div><div class="bouton" style="left:20%"></div></div>
+          </div>
+          <div class="reglage">
+            <div class="haut"><span class="nom">Niveau de la réaction</span><span class="val">0,70</span></div>
+          </div>
+          <div class="reglage">
+            <div class="haut"><span class="nom">Phrase d’essai des profils</span></div>
+            <div class="aide">Vide = phrase par défaut.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Confirmation valeur dangereuse -->
+  <div class="bloc">
+    <p class="legende"><b>4. Valeur dangereuse</b> (Émissions et playlists › Avancé › Heure de début de la préparation) : rien n’est enregistré avant la confirmation.</p>
+    <div class="tel">
+      <div class="statut"><span>08:15</span><span>4G ▮▮▮</span></div>
+      <div class="barre"><span class="ico">←</span>Émissions et playlists</div>
+      <div class="corps flou">
+        <div class="lien"><span>🎙</span><div class="txt"><div class="t">Matin</div><div class="s">06:45 – 09:45 · en semaine</div></div><div class="interrupteur"></div></div>
+        <div class="lien"><span>🎙</span><div class="txt"><div class="t">Soir</div><div class="s">17:30 – 20:00 · en semaine</div></div><div class="interrupteur"></div></div>
+        <div class="lien"><span>♫</span><div class="txt"><div class="t">Mes likes</div><div class="s">prête à 00:00 · tous les jours</div></div><div class="interrupteur"></div></div>
+        <div class="avance-ouvert">
+          <div class="entete"><span>⚙</span><span style="flex:1">Avancé</span><span>▴</span></div>
+          <div class="reglage">
+            <div class="haut"><span class="nom">Heure de début de la préparation</span><span class="val">00:00</span></div>
+            <div class="reco-ligne">Recommandé : 00:00</div>
+          </div>
+        </div>
+      </div>
+      <div class="voile">
+        <div class="dialogue">
+          <div class="ico">⚠</div>
+          <h3>Changer l’heure de préparation&nbsp;?</h3>
+          <p>La préparation commencera à <b>07:00 le jour même</b>.</p>
+          <p>Votre première émission, « Matin », commence à 06:45 : elle ne sera <b>pas prête à l’heure</b>.</p>
+          <p>Valeur recommandée : 00:00.</p>
+          <div class="actions"><span>Annuler</span><span class="danger">Changer l’heure</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Rétablir -->
+  <div class="bloc">
+    <p class="legende"><b>5. « Rétablir les valeurs recommandées »</b> (Voix) : la liste exacte de ce qui change, et ce qui n’est jamais touché.</p>
+    <div class="tel">
+      <div class="statut"><span>08:16</span><span>4G ▮▮▮</span></div>
+      <div class="barre"><span class="ico">←</span>Voix</div>
+      <div class="corps flou">
+        <div class="sep">Rendu des dialogues</div>
+        <div class="reglage"><div class="haut"><span class="nom">Vitesse des voix Qwen3</span><span class="val">1,00</span></div></div>
+        <div class="reglage"><div class="haut"><span class="nom">Interruptions entre voix</span><span class="badge modif">Modifié</span></div></div>
+      </div>
+      <div class="voile">
+        <div class="dialogue">
+          <h3>Rétablir les valeurs recommandées&nbsp;?</h3>
+          <p>Ces réglages vont changer :</p>
+          <ul>
+            <li>Interruptions entre voix : Fréquentes → Rares</li>
+            <li>Silence au changement de locuteur : 900 ms → 120 ms</li>
+          </ul>
+          <p>Vos voix, les voix de vos émissions, vos comptes et Spotify ne sont pas touchés. Prend effet à la préparation suivante.</p>
+          <div class="actions"><span>Annuler</span><span>Rétablir</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Spotify -->
+  <div class="bloc">
+    <p class="legende"><b>6. Rubrique « Spotify »</b> (l’écran de la tâche 12, sans changement de fond) : comptes, compte de lecture, goûts ; Client ID sous « Avancé ».</p>
+    <div class="tel">
+      <div class="statut"><span>08:17</span><span>4G ▮▮▮</span></div>
+      <div class="barre"><span class="ico">←</span>Spotify</div>
+      <div class="corps">
+        <div class="carte">
+          <h4>Mes comptes Spotify</h4>
+          <div style="font-size:14px;font-weight:500;margin-bottom:8px">Compte de lecture : Maxime</div>
+          <div class="carte" style="background:#fff;border:1px solid var(--trait)">
+            <div style="font-size:15px;font-weight:500">Maxime</div>
+            <span class="puce">Principal</span><span class="puce">Utilisé pour la lecture</span>
+            <div class="case"><i>✓</i>Ce compte alimente mes goûts</div>
+            <div class="petits"><span>Retirer</span></div>
+          </div>
+          <div class="carte" style="background:#fff;border:1px solid var(--trait);margin-bottom:6px">
+            <div style="font-size:15px;font-weight:500">Famille</div>
+            <div class="case"><i class="vide"></i>Ce compte alimente mes goûts</div>
+            <div class="petits"><span class="plein">Utiliser celui-ci</span><span>Retirer</span></div>
+          </div>
+          <div class="petits"><span class="plein">+ Ajouter un compte</span></div>
+        </div>
+        <div class="carte">
+          <h4>Goûts et liaison</h4>
+          <div style="font-size:13.5px">Profil au service : 214 artistes envoyés le 09/12/2026 à 22:10.</div>
+          <div class="petits" style="margin-top:8px"><span>Mettre à jour</span></div>
+          <div class="avance" style="margin-top:10px;padding:8px 12px"><span>⚙</span><div class="t" style="font-size:14px">Avancé<div class="s">Le Client ID Spotify de la radio est fourni par le service.</div></div><span>▾</span></div>
+        </div>
+        <div class="carte">
+          <div class="haut" style="display:flex;align-items:center;gap:8px"><span style="flex:1;font-size:14.5px">Lancer les morceaux automatiquement</span><div class="interrupteur"></div></div>
+          <div class="note">Spotify joue le morceau seul, puis la voix reprend. Demande un compte Spotify Premium ; sinon le morceau s’ouvre à la main. Recommandé : activé.</div>
+        </div>
+        <div class="note">Lecteur utilisé · Bon à savoir · Compte non autorisé : que faire ? (plus bas, inchangés)</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

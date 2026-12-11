@@ -33,7 +33,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from bureau import serveur  # noqa: E402
+from bureau import sans_fenetre, serveur  # noqa: E402
+
+sans_fenetre.installer()      # aucun processus fils ne rouvre une console (règle permanente du Directeur)
 
 if __name__ == "__main__":
     if sys.argv[1:2] in (["tests"], ["deporter"], ["serveur-tests"]):

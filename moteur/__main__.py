@@ -12,7 +12,7 @@ import sys
 import threading
 from pathlib import Path
 
-from bureau import demarrage
+from bureau import demarrage, sans_fenetre
 from installation import mise_a_jour
 from moteur import boucle, verrou
 
@@ -86,6 +86,7 @@ def main(argv=None, lancer=demarrage.lancer_moteur):
 
 
 if __name__ == "__main__":
+    sans_fenetre.installer()      # aucun processus fils ne rouvre une console (règle permanente du Directeur)
     for _flux in (sys.stdout, sys.stderr):
         sortie_sure(_flux)
     raise SystemExit(main())

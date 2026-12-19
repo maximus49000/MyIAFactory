@@ -290,7 +290,7 @@ class TestDeploiement(Base):
         self.assertNotIn("--ulimit", argv)                                           # les autres services : rien de plus qu'avant
         grand = S.argv_run("git-etat-des-lieux", "image", 18002, {"port_interne": 8080}, 1000, 1000, self.racine)
         joint = " ".join(grand)
-        for attendu in ("--memory 8192m", "--memory-swap 8192m", "--cpus 4", "--pids-limit 4096", "--ulimit nofile=65536:65536"):
+        for attendu in ("--memory 16384m", "--memory-swap 16384m", "--cpus 4", "--pids-limit 4096", "--ulimit nofile=65536:65536"):
             self.assertIn(attendu, joint)
         for interdit in ("--privileged", "docker.sock"):
             self.assertNotIn(interdit, joint)

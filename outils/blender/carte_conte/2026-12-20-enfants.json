@@ -1,0 +1,562 @@
+{
+ "lot": "2026-12-20-enfants",
+ "titre": "Le petit train Cabriole",
+ "plan": {
+  "version": 1,
+  "saison": "hiver",
+  "grille": [
+   [
+    "pre",
+    "pre",
+    "montagne",
+    "montagne",
+    "village",
+    "village"
+   ],
+   [
+    "pre",
+    "montagne",
+    "montagne",
+    "montagne",
+    "village",
+    "village"
+   ],
+   [
+    "foret",
+    "montagne",
+    "montagne",
+    "montagne",
+    "montagne",
+    "pre"
+   ],
+   [
+    "foret",
+    "foret",
+    "montagne",
+    "montagne",
+    "pre",
+    "pre"
+   ],
+   [
+    "foret",
+    "foret",
+    "foret",
+    "pre",
+    "pre",
+    "pre"
+   ],
+   [
+    "foret",
+    "foret",
+    "foret",
+    "pre",
+    "pre",
+    "pre"
+   ]
+  ],
+  "milieux_justifies": {
+   "foret": "Il passe sous les sapins tout blancs.",
+   "montagne": "Chaque jour, Cabriole monte la montagne.",
+   "village": "Tout cela va au petit village, en haut."
+  },
+  "reseau": "rails",
+  "lieux": [
+   {
+    "id": "lisiere",
+    "nom": "La lisière des sapins",
+    "brique": "arbre",
+    "case": [
+     1,
+     4
+    ],
+    "signe": null,
+    "justification": "comme des branches d'arbre"
+   },
+   {
+    "id": "tournant",
+    "nom": "Le tournant enneigé",
+    "brique": "place",
+    "case": [
+     2,
+     2
+    ],
+    "signe": null,
+    "justification": "Quelle drôle de place pour s'arrêter"
+   },
+   {
+    "id": "trou_neige",
+    "nom": "Le trou dans la neige",
+    "brique": "terrier",
+    "case": [
+     3,
+     1
+    ],
+    "signe": null,
+    "justification": "Le chien creuse un joli trou."
+   },
+   {
+    "id": "quai_village",
+    "nom": "Le quai du village",
+    "brique": "gare",
+    "case": [
+     5,
+     0
+    ],
+    "signe": null,
+    "justification": "Tout le monde attend sur le quai."
+   }
+  ],
+  "elements": [
+   {
+    "type": "rails",
+    "cases": [
+     [
+      1,
+      4
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      3
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      3,
+      2
+     ],
+     [
+      3,
+      1
+     ],
+     [
+      4,
+      1
+     ],
+     [
+      4,
+      0
+     ],
+     [
+      5,
+      0
+     ]
+    ],
+    "justification": "un gros tas de neige couvre les rails."
+   }
+  ],
+  "heros": {
+   "nom": "Cabriole",
+   "gabarit": "roulant",
+   "espece": "train",
+   "couleurs": [
+    "rouge"
+   ],
+   "accessoires": [
+    "wagons"
+   ],
+   "justification": "Tout là-haut, il y a un petit train rouge.",
+   "immobile": false,
+   "lieu": "lisiere",
+   "mode": "roule"
+  },
+  "personnages": [
+   {
+    "nom": "la chèvre",
+    "gabarit": "quatre_pattes",
+    "espece": "chevre",
+    "couleurs": [
+     "blanc"
+    ],
+    "accessoires": [
+     "clochette"
+    ],
+    "justification": "C'est une chèvre blanche avec une longue barbiche.",
+    "lieu": "tournant"
+   },
+   {
+    "nom": "le chien",
+    "gabarit": "quatre_pattes",
+    "espece": "chien",
+    "couleurs": [],
+    "accessoires": [
+     "foulard"
+    ],
+    "justification": "Un petit chien arrive en courant dans la neige.",
+    "lieu": "trou_neige"
+   },
+   {
+    "nom": "le cerf",
+    "gabarit": "quatre_pattes",
+    "espece": "cerf",
+    "couleurs": [],
+    "accessoires": [],
+    "justification": "Un cerf magnifique sort de la forêt.",
+    "lieu": "lisiere"
+   }
+  ],
+  "etapes": [
+   {
+    "scene": 1,
+    "lieu": "lisiere",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 4
+   },
+   {
+    "scene": 1,
+    "lieu": "lisiere",
+    "action": "aller",
+    "personnage": null,
+    "repere": 9
+   },
+   {
+    "scene": 2,
+    "lieu": "tournant",
+    "action": "aller",
+    "personnage": null,
+    "repere": 8
+   },
+   {
+    "scene": 2,
+    "lieu": "tournant",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 25
+   },
+   {
+    "scene": 3,
+    "lieu": "tournant",
+    "action": "parler",
+    "personnage": "la chèvre",
+    "repere": 7
+   },
+   {
+    "scene": 3,
+    "lieu": "tournant",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 24
+   },
+   {
+    "scene": 4,
+    "lieu": "tournant",
+    "action": "parler",
+    "personnage": "le chien",
+    "repere": 8
+   },
+   {
+    "scene": 4,
+    "lieu": "trou_neige",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 24
+   },
+   {
+    "scene": 5,
+    "lieu": "trou_neige",
+    "action": "parler",
+    "personnage": "le cerf",
+    "repere": 9
+   },
+   {
+    "scene": 5,
+    "lieu": "trou_neige",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 25
+   },
+   {
+    "scene": 6,
+    "lieu": "trou_neige",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 5
+   },
+   {
+    "scene": 6,
+    "lieu": "trou_neige",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 26
+   },
+   {
+    "scene": 7,
+    "lieu": "trou_neige",
+    "action": "parler",
+    "personnage": "le chien",
+    "repere": 6
+   },
+   {
+    "scene": 7,
+    "lieu": "trou_neige",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 18
+   },
+   {
+    "scene": 8,
+    "lieu": "quai_village",
+    "action": "aller",
+    "personnage": null,
+    "repere": 5
+   },
+   {
+    "scene": 8,
+    "lieu": "quai_village",
+    "action": "arriver_a_plusieurs",
+    "personnage": null,
+    "repere": 10
+   }
+  ],
+  "lot": "2026-12-20-enfants"
+ },
+ "graphe": {
+  "version": 1,
+  "graine": 797433888,
+  "reseau": "rails",
+  "boucles": 2,
+  "impasses": 1,
+  "points": [
+   {
+    "id": "p0",
+    "x": 1.474,
+    "y": 4.463,
+    "genre": "porte",
+    "lieu": "lisiere",
+    "decor": null
+   },
+   {
+    "id": "p1",
+    "x": 2.447,
+    "y": 2.512,
+    "genre": "porte",
+    "lieu": "tournant",
+    "decor": null
+   },
+   {
+    "id": "p2",
+    "x": 3.446,
+    "y": 1.585,
+    "genre": "porte",
+    "lieu": "trou_neige",
+    "decor": null
+   },
+   {
+    "id": "p3",
+    "x": 5.47,
+    "y": 0.36,
+    "genre": "porte",
+    "lieu": "quai_village",
+    "decor": null
+   },
+   {
+    "id": "p4",
+    "x": 1.789,
+    "y": 3.402,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p5",
+    "x": 2.209,
+    "y": 3.557,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p6",
+    "x": 2.861,
+    "y": 2.594,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p7",
+    "x": 2.222,
+    "y": 3.593,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p8",
+    "x": 2.956,
+    "y": 2.709,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p9",
+    "x": 3.812,
+    "y": 1.943,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p10",
+    "x": 4.624,
+    "y": 1.135,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p11",
+    "x": 4.534,
+    "y": 1.098,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p12",
+    "x": 0.999,
+    "y": 5.088,
+    "genre": "impasse",
+    "lieu": null,
+    "decor": "heurtoir"
+   },
+   {
+    "id": "p13",
+    "x": 2.961,
+    "y": 2.064,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p14",
+    "x": 4.019,
+    "y": 1.406,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   }
+  ],
+  "troncons": [
+   {
+    "id": "t0",
+    "a": "p0",
+    "b": "p4",
+    "longueur": 1.107,
+    "nature": "rails"
+   },
+   {
+    "id": "t1",
+    "a": "p0",
+    "b": "p5",
+    "longueur": 1.167,
+    "nature": "rails"
+   },
+   {
+    "id": "t2",
+    "a": "p0",
+    "b": "p7",
+    "longueur": 1.147,
+    "nature": "rails"
+   },
+   {
+    "id": "t3",
+    "a": "p0",
+    "b": "p12",
+    "longueur": 0.785,
+    "nature": "rails"
+   },
+   {
+    "id": "t4",
+    "a": "p1",
+    "b": "p4",
+    "longueur": 1.107,
+    "nature": "rails"
+   },
+   {
+    "id": "t5",
+    "a": "p1",
+    "b": "p13",
+    "longueur": 0.682,
+    "nature": "rails"
+   },
+   {
+    "id": "t6",
+    "a": "p2",
+    "b": "p6",
+    "longueur": 1.166,
+    "nature": "rails"
+   },
+   {
+    "id": "t7",
+    "a": "p2",
+    "b": "p13",
+    "longueur": 0.682,
+    "nature": "rails"
+   },
+   {
+    "id": "t8",
+    "a": "p2",
+    "b": "p14",
+    "longueur": 0.6,
+    "nature": "rails"
+   },
+   {
+    "id": "t9",
+    "a": "p3",
+    "b": "p10",
+    "longueur": 1.147,
+    "nature": "rails"
+   },
+   {
+    "id": "t10",
+    "a": "p3",
+    "b": "p11",
+    "longueur": 1.192,
+    "nature": "rails"
+   },
+   {
+    "id": "t11",
+    "a": "p5",
+    "b": "p6",
+    "longueur": 1.163,
+    "nature": "rails"
+   },
+   {
+    "id": "t12",
+    "a": "p7",
+    "b": "p8",
+    "longueur": 1.149,
+    "nature": "rails"
+   },
+   {
+    "id": "t13",
+    "a": "p8",
+    "b": "p9",
+    "longueur": 1.149,
+    "nature": "rails"
+   },
+   {
+    "id": "t14",
+    "a": "p9",
+    "b": "p10",
+    "longueur": 1.146,
+    "nature": "rails"
+   },
+   {
+    "id": "t15",
+    "a": "p11",
+    "b": "p14",
+    "longueur": 0.6,
+    "nature": "rails"
+   }
+  ]
+ }
+}

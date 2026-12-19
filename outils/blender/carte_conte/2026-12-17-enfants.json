@@ -1,0 +1,572 @@
+{
+ "lot": "2026-12-17-enfants",
+ "titre": "Pompon et son sapin",
+ "plan": {
+  "version": 1,
+  "saison": "hiver",
+  "grille": [
+   [
+    "pre",
+    "foret",
+    "foret",
+    "foret",
+    "foret",
+    "pre"
+   ],
+   [
+    "foret",
+    "foret",
+    "foret",
+    "foret",
+    "foret",
+    "foret"
+   ],
+   [
+    "foret",
+    "foret",
+    "foret",
+    "foret",
+    "foret",
+    "foret"
+   ],
+   [
+    "foret",
+    "foret",
+    "foret",
+    "foret",
+    "foret",
+    "foret"
+   ],
+   [
+    "foret",
+    "foret",
+    "foret",
+    "foret",
+    "foret",
+    "foret"
+   ],
+   [
+    "pre",
+    "pre",
+    "foret",
+    "foret",
+    "pre",
+    "pre"
+   ]
+  ],
+  "milieux_justifies": {
+   "foret": "Dans une grande forêt, il y a un vieux chêne."
+  },
+  "reseau": "chemins",
+  "lieux": [
+   {
+    "id": "vieux_chene",
+    "nom": "Le vieux chêne",
+    "brique": "arbre",
+    "case": [
+     1,
+     1
+    ],
+    "signe": null,
+    "justification": "Sous le grand chêne, il voit des pommes de pin."
+   },
+   {
+    "id": "maison",
+    "nom": "La maison de Pompon",
+    "brique": "maison",
+    "case": [
+     2,
+     2
+    ],
+    "signe": null,
+    "justification": "Sa maison sent bon le pain chaud et le miel."
+   },
+   {
+    "id": "petit_sapin",
+    "nom": "Le petit sapin",
+    "brique": "arbre",
+    "case": [
+     3,
+     3
+    ],
+    "signe": null,
+    "justification": "Devant sa maison pousse un tout petit sapin."
+   },
+   {
+    "id": "nid_lapin",
+    "nom": "Le nid de la maman lapin",
+    "brique": "nid",
+    "case": [
+     4,
+     4
+    ],
+    "signe": null,
+    "justification": "Il l'a donnée à la maman lapin pour son nid."
+   }
+  ],
+  "elements": [],
+  "heros": {
+   "nom": "Pompon",
+   "gabarit": "quatre_pattes",
+   "espece": "souris",
+   "couleurs": [
+    "gris",
+    "rose",
+    "rouge"
+   ],
+   "accessoires": [
+    "bonnet",
+    "echarpe"
+   ],
+   "justification": "Derrière la porte vit Pompon, une petite souris grise.",
+   "immobile": false,
+   "lieu": "maison",
+   "mode": "marche"
+  },
+  "personnages": [
+   {
+    "nom": "Rouge-gorge",
+    "gabarit": "oiseau",
+    "espece": "rouge_gorge",
+    "couleurs": [
+     "orange"
+    ],
+    "accessoires": [],
+    "justification": "C'est un rouge-gorge, avec un ventre tout orange.",
+    "lieu": "petit_sapin"
+   },
+   {
+    "nom": "Pinson",
+    "gabarit": "oiseau",
+    "espece": "pinson",
+    "couleurs": [],
+    "accessoires": [],
+    "justification": "Des mésanges arrivent, et un petit pinson.",
+    "lieu": "petit_sapin"
+   },
+   {
+    "nom": "Maman lapin",
+    "gabarit": "quatre_pattes",
+    "espece": "lapin",
+    "couleurs": [],
+    "accessoires": [],
+    "justification": "La maman lapin frotte ses moustaches.",
+    "lieu": "nid_lapin"
+   }
+  ],
+  "etapes": [
+   {
+    "scene": 1,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 6
+   },
+   {
+    "scene": 1,
+    "lieu": "petit_sapin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 16
+   },
+   {
+    "scene": 1,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 26
+   },
+   {
+    "scene": 2,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 1
+   },
+   {
+    "scene": 2,
+    "lieu": "petit_sapin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 23
+   },
+   {
+    "scene": 3,
+    "lieu": "petit_sapin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 5
+   },
+   {
+    "scene": 3,
+    "lieu": "petit_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 29
+   },
+   {
+    "scene": 4,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 1
+   },
+   {
+    "scene": 4,
+    "lieu": "petit_sapin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 11
+   },
+   {
+    "scene": 4,
+    "lieu": "petit_sapin",
+    "action": "parler",
+    "personnage": "Rouge-gorge",
+    "repere": 22
+   },
+   {
+    "scene": 5,
+    "lieu": "petit_sapin",
+    "action": "parler",
+    "personnage": "Rouge-gorge",
+    "repere": 3
+   },
+   {
+    "scene": 5,
+    "lieu": "vieux_chene",
+    "action": "aller",
+    "personnage": null,
+    "repere": 7
+   },
+   {
+    "scene": 5,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 11
+   },
+   {
+    "scene": 5,
+    "lieu": "maison",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 29
+   },
+   {
+    "scene": 6,
+    "lieu": "petit_sapin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 3
+   },
+   {
+    "scene": 6,
+    "lieu": "petit_sapin",
+    "action": "parler",
+    "personnage": "Rouge-gorge",
+    "repere": 24
+   },
+   {
+    "scene": 6,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 28
+   },
+   {
+    "scene": 7,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 1
+   },
+   {
+    "scene": 7,
+    "lieu": "petit_sapin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 16
+   },
+   {
+    "scene": 7,
+    "lieu": "petit_sapin",
+    "action": "arriver_a_plusieurs",
+    "personnage": null,
+    "repere": 20
+   },
+   {
+    "scene": 8,
+    "lieu": "petit_sapin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 2
+   },
+   {
+    "scene": 8,
+    "lieu": "petit_sapin",
+    "action": "parler",
+    "personnage": "Maman lapin",
+    "repere": 10
+   },
+   {
+    "scene": 8,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 14
+   },
+   {
+    "scene": 8,
+    "lieu": "petit_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 16
+   }
+  ],
+  "lot": "2026-12-17-enfants"
+ },
+ "graphe": {
+  "version": 1,
+  "graine": 1950357089,
+  "reseau": "chemins",
+  "boucles": 2,
+  "impasses": 1,
+  "points": [
+   {
+    "id": "p0",
+    "x": 1.332,
+    "y": 1.615,
+    "genre": "porte",
+    "lieu": "vieux_chene",
+    "decor": null
+   },
+   {
+    "id": "p1",
+    "x": 2.585,
+    "y": 2.597,
+    "genre": "porte",
+    "lieu": "maison",
+    "decor": null
+   },
+   {
+    "id": "p2",
+    "x": 3.647,
+    "y": 3.339,
+    "genre": "porte",
+    "lieu": "petit_sapin",
+    "decor": null
+   },
+   {
+    "id": "p3",
+    "x": 4.489,
+    "y": 4.334,
+    "genre": "porte",
+    "lieu": "nid_lapin",
+    "decor": null
+   },
+   {
+    "id": "p4",
+    "x": 1.619,
+    "y": 2.539,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p5",
+    "x": 3.648,
+    "y": 4.192,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p6",
+    "x": 4.766,
+    "y": 3.756,
+    "genre": "impasse",
+    "lieu": null,
+    "decor": "rocher"
+   },
+   {
+    "id": "p7",
+    "x": 1.96,
+    "y": 2.104,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p8",
+    "x": 4.022,
+    "y": 3.875,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p9",
+    "x": 3.111,
+    "y": 2.976,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p10",
+    "x": 2.101,
+    "y": 2.579,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p11",
+    "x": 1.412,
+    "y": 2.097,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p12",
+    "x": 3.663,
+    "y": 3.765,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p13",
+    "x": 4.069,
+    "y": 4.259,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p14",
+    "x": 2.252,
+    "y": 2.376,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   }
+  ],
+  "troncons": [
+   {
+    "id": "t0",
+    "a": "p0",
+    "b": "p7",
+    "longueur": 0.796,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t1",
+    "a": "p0",
+    "b": "p11",
+    "longueur": 0.489,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t2",
+    "a": "p1",
+    "b": "p9",
+    "longueur": 0.648,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t3",
+    "a": "p1",
+    "b": "p10",
+    "longueur": 0.484,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t4",
+    "a": "p1",
+    "b": "p14",
+    "longueur": 0.4,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t5",
+    "a": "p2",
+    "b": "p8",
+    "longueur": 0.654,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t6",
+    "a": "p2",
+    "b": "p9",
+    "longueur": 0.647,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t7",
+    "a": "p2",
+    "b": "p12",
+    "longueur": 0.426,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t8",
+    "a": "p3",
+    "b": "p6",
+    "longueur": 0.641,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t9",
+    "a": "p3",
+    "b": "p8",
+    "longueur": 0.655,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t10",
+    "a": "p3",
+    "b": "p13",
+    "longueur": 0.427,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t11",
+    "a": "p4",
+    "b": "p10",
+    "longueur": 0.484,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t12",
+    "a": "p4",
+    "b": "p11",
+    "longueur": 0.488,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t13",
+    "a": "p5",
+    "b": "p12",
+    "longueur": 0.427,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t14",
+    "a": "p5",
+    "b": "p13",
+    "longueur": 0.426,
+    "nature": "chemin_de_foret"
+   },
+   {
+    "id": "t15",
+    "a": "p7",
+    "b": "p14",
+    "longueur": 0.399,
+    "nature": "chemin_de_foret"
+   }
+  ]
+ }
+}

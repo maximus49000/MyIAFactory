@@ -1,0 +1,609 @@
+{
+ "lot": "2026-12-16-enfants",
+ "titre": "Tricotine et sa lettre",
+ "plan": {
+  "version": 1,
+  "saison": "hiver",
+  "grille": [
+   [
+    "pre",
+    "pre",
+    "pre",
+    "jardin",
+    "jardin",
+    "jardin"
+   ],
+   [
+    "pre",
+    "pre",
+    "pre",
+    "jardin",
+    "jardin",
+    "jardin"
+   ],
+   [
+    "pre",
+    "pre",
+    "pre",
+    "jardin",
+    "jardin",
+    "jardin"
+   ],
+   [
+    "pre",
+    "pre",
+    "jardin",
+    "jardin",
+    "jardin",
+    "jardin"
+   ],
+   [
+    "pre",
+    "pre",
+    "jardin",
+    "jardin",
+    "jardin",
+    "jardin"
+   ],
+   [
+    "pre",
+    "pre",
+    "jardin",
+    "jardin",
+    "jardin",
+    "jardin"
+   ]
+  ],
+  "milieux_justifies": {
+   "jardin": "Elle trottine vers la porte du jardin."
+  },
+  "reseau": "chemins",
+  "lieux": [
+   {
+    "id": "maison",
+    "nom": "La maison bien chaude",
+    "brique": "maison",
+    "case": [
+     1,
+     1
+    ],
+    "signe": null,
+    "justification": "Dans une maison bien chaude, il y a un grand sapin."
+   },
+   {
+    "id": "pied_sapin",
+    "nom": "Le panier au pied du sapin",
+    "brique": "arbre",
+    "case": [
+     1,
+     4
+    ],
+    "signe": null,
+    "justification": "Au pied du sapin, il y a un petit panier."
+   },
+   {
+    "id": "sapin_jardin",
+    "nom": "La branche du rouge-gorge",
+    "brique": "arbre",
+    "case": [
+     4,
+     1
+    ],
+    "signe": null,
+    "justification": "Il sent le sapin et la neige fraîche."
+   },
+   {
+    "id": "fond_jardin",
+    "nom": "Le fond du jardin",
+    "brique": "haie",
+    "case": [
+     4,
+     4
+    ],
+    "signe": "flocon",
+    "justification": "Au fond du jardin, il y a un grand bonhomme de neige."
+   },
+   {
+    "id": "boite_aux_lettres",
+    "nom": "La boîte aux lettres",
+    "brique": "boite_aux_lettres",
+    "case": [
+     2,
+     3
+    ],
+    "signe": null,
+    "justification": "Tous ensemble, ils glissent la lettre dans la boîte aux lettres."
+   }
+  ],
+  "elements": [],
+  "heros": {
+   "nom": "Tricotine",
+   "gabarit": "deux_pattes",
+   "espece": "moufle",
+   "couleurs": [
+    "rouge"
+   ],
+   "accessoires": [],
+   "justification": "Une petite moufle rouge, en laine toute douce.",
+   "immobile": false,
+   "lieu": "pied_sapin",
+   "mode": "marche"
+  },
+  "personnages": [
+   {
+    "nom": "le gros chat",
+    "gabarit": "quatre_pattes",
+    "espece": "chat",
+    "couleurs": [
+     "gris"
+    ],
+    "accessoires": [],
+    "justification": "Dans l'entrée, sur un coussin chaud, dort le gros chat gris.",
+    "lieu": "maison"
+   },
+   {
+    "nom": "le rouge-gorge",
+    "gabarit": "oiseau",
+    "espece": "rouge_gorge",
+    "couleurs": [
+     "orange"
+    ],
+    "accessoires": [],
+    "justification": "Sur une branche basse, un rouge-gorge sautille.",
+    "lieu": "sapin_jardin"
+   },
+   {
+    "nom": "le bonhomme de neige",
+    "gabarit": "deux_pattes",
+    "espece": "bonhomme_de_neige",
+    "couleurs": [
+     "vert"
+    ],
+    "accessoires": [
+     "echarpe"
+    ],
+    "justification": "Au fond du jardin, il y a un grand bonhomme de neige.",
+    "lieu": "fond_jardin"
+   },
+   {
+    "nom": "la petite moufle",
+    "gabarit": "deux_pattes",
+    "espece": "moufle",
+    "couleurs": [
+     "rouge"
+    ],
+    "accessoires": [],
+    "justification": "Dedans, il y a une autre petite moufle rouge.",
+    "lieu": "pied_sapin"
+   }
+  ],
+  "etapes": [
+   {
+    "scene": 1,
+    "lieu": "maison",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 4
+   },
+   {
+    "scene": 1,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 14
+   },
+   {
+    "scene": 1,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 23
+   },
+   {
+    "scene": 2,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 3
+   },
+   {
+    "scene": 2,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 24
+   },
+   {
+    "scene": 2,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 28
+   },
+   {
+    "scene": 3,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 2
+   },
+   {
+    "scene": 3,
+    "lieu": "maison",
+    "action": "parler",
+    "personnage": "le gros chat",
+    "repere": 4
+   },
+   {
+    "scene": 3,
+    "lieu": "maison",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 28
+   },
+   {
+    "scene": 4,
+    "lieu": "sapin_jardin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 2
+   },
+   {
+    "scene": 4,
+    "lieu": "sapin_jardin",
+    "action": "parler",
+    "personnage": "le rouge-gorge",
+    "repere": 8
+   },
+   {
+    "scene": 4,
+    "lieu": "sapin_jardin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 32
+   },
+   {
+    "scene": 5,
+    "lieu": "fond_jardin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 2
+   },
+   {
+    "scene": 5,
+    "lieu": "fond_jardin",
+    "action": "parler",
+    "personnage": "le bonhomme de neige",
+    "repere": 6
+   },
+   {
+    "scene": 5,
+    "lieu": "fond_jardin",
+    "action": "parler",
+    "personnage": "le bonhomme de neige",
+    "repere": 25
+   },
+   {
+    "scene": 6,
+    "lieu": "maison",
+    "action": "aller",
+    "personnage": null,
+    "repere": 3
+   },
+   {
+    "scene": 6,
+    "lieu": "pied_sapin",
+    "action": "aller",
+    "personnage": null,
+    "repere": 4
+   },
+   {
+    "scene": 6,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 14
+   },
+   {
+    "scene": 6,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 27
+   },
+   {
+    "scene": 7,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 3
+   },
+   {
+    "scene": 7,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 11
+   },
+   {
+    "scene": 7,
+    "lieu": "boite_aux_lettres",
+    "action": "arriver_a_plusieurs",
+    "personnage": null,
+    "repere": 22
+   },
+   {
+    "scene": 7,
+    "lieu": "boite_aux_lettres",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 27
+   },
+   {
+    "scene": 8,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 7
+   },
+   {
+    "scene": 8,
+    "lieu": "pied_sapin",
+    "action": "parler",
+    "personnage": "la petite moufle",
+    "repere": 14
+   },
+   {
+    "scene": 8,
+    "lieu": "pied_sapin",
+    "action": "attendre",
+    "personnage": null,
+    "repere": 24
+   }
+  ],
+  "lot": "2026-12-16-enfants"
+ },
+ "graphe": {
+  "version": 1,
+  "graine": 4093615611,
+  "reseau": "chemins",
+  "boucles": 2,
+  "impasses": 3,
+  "points": [
+   {
+    "id": "p0",
+    "x": 1.354,
+    "y": 1.562,
+    "genre": "porte",
+    "lieu": "maison",
+    "decor": null
+   },
+   {
+    "id": "p1",
+    "x": 1.339,
+    "y": 4.595,
+    "genre": "porte",
+    "lieu": "pied_sapin",
+    "decor": null
+   },
+   {
+    "id": "p2",
+    "x": 4.638,
+    "y": 1.676,
+    "genre": "porte",
+    "lieu": "sapin_jardin",
+    "decor": null
+   },
+   {
+    "id": "p3",
+    "x": 4.652,
+    "y": 4.413,
+    "genre": "porte",
+    "lieu": "fond_jardin",
+    "decor": null
+   },
+   {
+    "id": "p4",
+    "x": 2.534,
+    "y": 3.553,
+    "genre": "porte",
+    "lieu": "boite_aux_lettres",
+    "decor": null
+   },
+   {
+    "id": "p5",
+    "x": 1.431,
+    "y": 2.573,
+    "genre": "carrefour",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p6",
+    "x": 1.422,
+    "y": 3.584,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p7",
+    "x": 2.443,
+    "y": 1.755,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p8",
+    "x": 3.539,
+    "y": 1.755,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p9",
+    "x": 1.813,
+    "y": 2.635,
+    "genre": "carrefour",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p10",
+    "x": 4.782,
+    "y": 3.044,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p11",
+    "x": 3.55,
+    "y": 4.089,
+    "genre": "coude",
+    "lieu": null,
+    "decor": null
+   },
+   {
+    "id": "p12",
+    "x": 3.126,
+    "y": 2.89,
+    "genre": "impasse",
+    "lieu": null,
+    "decor": "banc"
+   },
+   {
+    "id": "p13",
+    "x": 2.451,
+    "y": 2.971,
+    "genre": "impasse",
+    "lieu": null,
+    "decor": "fleurs_sauvages"
+   },
+   {
+    "id": "p14",
+    "x": 0.647,
+    "y": 2.346,
+    "genre": "impasse",
+    "lieu": null,
+    "decor": "fleurs_sauvages"
+   }
+  ],
+  "troncons": [
+   {
+    "id": "t0",
+    "a": "p0",
+    "b": "p5",
+    "longueur": 1.014,
+    "nature": "sentier"
+   },
+   {
+    "id": "t1",
+    "a": "p0",
+    "b": "p7",
+    "longueur": 1.106,
+    "nature": "sentier"
+   },
+   {
+    "id": "t2",
+    "a": "p0",
+    "b": "p9",
+    "longueur": 1.167,
+    "nature": "sentier"
+   },
+   {
+    "id": "t3",
+    "a": "p1",
+    "b": "p4",
+    "longueur": 1.585,
+    "nature": "sentier"
+   },
+   {
+    "id": "t4",
+    "a": "p1",
+    "b": "p6",
+    "longueur": 1.014,
+    "nature": "sentier"
+   },
+   {
+    "id": "t5",
+    "a": "p2",
+    "b": "p8",
+    "longueur": 1.102,
+    "nature": "allee"
+   },
+   {
+    "id": "t6",
+    "a": "p2",
+    "b": "p10",
+    "longueur": 1.376,
+    "nature": "allee"
+   },
+   {
+    "id": "t7",
+    "a": "p3",
+    "b": "p10",
+    "longueur": 1.375,
+    "nature": "allee"
+   },
+   {
+    "id": "t8",
+    "a": "p3",
+    "b": "p11",
+    "longueur": 1.149,
+    "nature": "allee"
+   },
+   {
+    "id": "t9",
+    "a": "p4",
+    "b": "p9",
+    "longueur": 1.167,
+    "nature": "allee"
+   },
+   {
+    "id": "t10",
+    "a": "p4",
+    "b": "p11",
+    "longueur": 1.149,
+    "nature": "allee"
+   },
+   {
+    "id": "t11",
+    "a": "p4",
+    "b": "p12",
+    "longueur": 0.889,
+    "nature": "allee"
+   },
+   {
+    "id": "t12",
+    "a": "p5",
+    "b": "p6",
+    "longueur": 1.011,
+    "nature": "sentier"
+   },
+   {
+    "id": "t13",
+    "a": "p5",
+    "b": "p14",
+    "longueur": 0.816,
+    "nature": "sentier"
+   },
+   {
+    "id": "t14",
+    "a": "p7",
+    "b": "p8",
+    "longueur": 1.096,
+    "nature": "sentier"
+   },
+   {
+    "id": "t15",
+    "a": "p9",
+    "b": "p13",
+    "longueur": 0.721,
+    "nature": "sentier"
+   }
+  ]
+ }
+}

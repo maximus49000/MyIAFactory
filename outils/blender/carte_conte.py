@@ -1992,7 +1992,7 @@ if DANS_BLENDER:
             with open(os.path.join(sortie, "heros.json"), "w", encoding="utf-8") as f:
                 json.dump({"version": 1, "lot": donnees.get("lot"), "nom": heros.get("nom"), "gabarit": heros.get("gabarit"),
                            "espece": heros.get("espece"), "fait": False, "raison": raison}, f, ensure_ascii=False, indent=1)
-            print("HEROS non fait :", raison)
+            print("HEROS", raison)
             return
         bpy.ops.wm.read_factory_settings(use_empty=True)
         sc = bpy.context.scene
@@ -2102,11 +2102,10 @@ if DANS_BLENDER:
                 o2 = dict(opts, nom="fond_bis")
                 faire_carte(o2)
                 import controle_carte
-                a = controle_carte.empreinte(os.path.join(opts["sortie"], "fond.png"))
-                b = controle_carte.empreinte(os.path.join(opts["sortie"], "fond_bis.png"))
+                r = controle_carte.comparer(os.path.join(opts["sortie"], "fond.png"), os.path.join(opts["sortie"], "fond_bis.png"))
                 with open(os.path.join(opts["sortie"], "determinisme.json"), "w", encoding="utf-8") as f:
-                    json.dump({"identiques": a == b, "empreinte_1": a, "empreinte_2": b}, f, ensure_ascii=False, indent=1)
-                print("DETERMINISME", "identiques" if a == b else "DIFFERENTS")
+                    json.dump(r, f, ensure_ascii=False, indent=1)
+                print("DETERMINISME", json.dumps(r, ensure_ascii=False))
 
     principal()
 

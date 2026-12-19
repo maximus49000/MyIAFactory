@@ -104,6 +104,19 @@ def empreinte(chemin) -> str:
     return hashlib.sha256(lire_image(chemin).tobytes()).hexdigest()
 
 
+def comparer(chemin_a, chemin_b) -> dict:
+    """Deux rendus du même plan. Cycles sur processeur à plusieurs fils peut changer un pixel d'un niveau (ordre des
+    sommes en virgule flottante) : « même image » = écart d'au plus 1 niveau sur moins de 0,001 % des pixels."""
+    a, b = lire_image(chemin_a).astype(np.int16), lire_image(chemin_b).astype(np.int16)
+    if a.shape != b.shape:
+        return {"meme_image": False, "identiques": False, "raison": "tailles différentes"}
+    d = np.abs(a - b).max(axis=2)
+    part = float((d > 0).mean())
+    return {"identiques": bool(d.max() == 0), "meme_image": bool(d.max() <= 1 and part < 1e-5),
+            "ecart_max": int(d.max()), "part_pixels_differents": part,
+            "empreinte_a": hashlib.sha256(a.tobytes()).hexdigest(), "empreinte_b": hashlib.sha256(b.tobytes()).hexdigest()}
+
+
 def controler(dossier) -> dict:
     fond = next((os.path.join(dossier, n) for n in ("fond.png", "fond.webp") if os.path.exists(os.path.join(dossier, n))), None)
     if fond is None:
@@ -132,9 +145,9 @@ if __name__ == "__main__":
     if "--" in sys.argv:          # lancé par Blender : arguments après --
         args = sys.argv[sys.argv.index("--") + 1:]
     if args[:1] == ["--meme"] and len(args) == 3:
-        a, b = empreinte(args[1]), empreinte(args[2])
-        print(json.dumps({"identiques": a == b, "a": a, "b": b}, ensure_ascii=False))
-        sys.exit(0 if a == b else 1)
+        r = comparer(args[1], args[2])
+        print(json.dumps(r, ensure_ascii=False))
+        sys.exit(0 if r["meme_image"] else 1)
     if len(args) != 1:
         print(__doc__)
         sys.exit(2)

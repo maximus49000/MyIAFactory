@@ -1152,16 +1152,23 @@ if DANS_BLENDER:
 
         def _recette(self, m):
             hiver = self.hiver
+            s = self.saison
+            # Sol de la saison : neige (hiver), fleurs (printemps), herbe haute et quelques fleurs (été), feuilles mortes (automne)
+            fl = {"printemps": 10, "ete": 3}.get(s, 0)
+            fe = 1 if s == "automne" else 0
             r = {
                 "foret": [("sapin", 7 if hiver else 4), ("feuillu", 2 if hiver else 5), ("buisson", 2), ("souche", 1),
-                          ("champignons", 0 if hiver else 2), ("fougeres", 0 if hiver else 2), ("rocher", 1), ("tas_neige", 3 if hiver else 0)],
-                "pre": [("buisson", 2), ("rocher", 2), ("touffe", 8), ("fleurs", 0 if hiver else 10), ("feuillu", 1),
-                        ("tas_neige", 5 if hiver else 0)],
-                "village": [("maisonnette", 2), ("lampadaire", 1), ("barriere", 2), ("buisson", 1), ("banc", 1), ("tas_neige", 3 if hiver else 0)],
+                          ("champignons", 0 if hiver else (4 if fe else 2)), ("fougeres", 0 if hiver else 2), ("rocher", 1),
+                          ("tas_neige", 3 if hiver else 0), ("feuilles", 8 * fe)],
+                "pre": [("buisson", 2), ("rocher", 2), ("touffe", 12 if s == "ete" else 8), ("fleurs", fl), ("feuillu", 1),
+                        ("tas_neige", 5 if hiver else 0), ("feuilles", 8 * fe)],
+                "village": [("maisonnette", 2), ("lampadaire", 1), ("barriere", 2), ("buisson", 1), ("banc", 1), ("tas_neige", 3 if hiver else 0),
+                            ("feuilles", 3 * fe)],
                 "montagne": [("pic", 2), ("rocher", 4), ("sapin", 2), ("eboulis", 2)],
-                "champ": [("meule", 0 if hiver else 1), ("buisson", 1)],
                 "rive": [("roseaux", 6), ("galets", 6), ("rocher", 2), ("buisson", 1)],
-                "jardin": [("massif", 0 if hiver else 2), ("boule_taillee", 3), ("arbre_fruitier", 1), ("barriere", 2), ("tas_neige", 3 if hiver else 0)],
+                "jardin": [("massif", 0 if hiver else 2), ("boule_taillee", 3), ("arbre_fruitier", 1), ("barriere", 2), ("tas_neige", 3 if hiver else 0),
+                           ("feuilles", 4 * fe), ("fleurs", fl // 2)],
+                "champ": [("meule", 0 if hiver else 1), ("buisson", 1), ("feuilles", 2 * fe)],
             }
             return r.get(m, r["pre"])
 
@@ -1172,6 +1179,7 @@ if DANS_BLENDER:
                     "maisonnette": (0.42, 0.8), "lampadaire": (0.08, 0.55), "barriere": (0.25, 0.18), "banc": (0.18, 0.15),
                     "pic": (0.62 * t, 1.25 * t), "eboulis": (0.18, 0.12), "meule": (0.18, 0.28), "roseaux": (0.07, 0.3),
                     "galets": (0.06, 0.04), "massif": (0.2, 0.12), "boule_taillee": (0.12, 0.25), "arbre_fruitier": (0.28, 0.9),
+                    "feuilles": (0.1, 0.03),
                     }[typ]
 
         def _poser_objet(self, L, typ, p, t):
@@ -1269,14 +1277,24 @@ if DANS_BLENDER:
                     L.sphere(Mc(rng.choice(["#b9b6ae", "#a7a39a", "#cfcac0"]), 0.7, 0.05),
                              (x + (rng.random() - 0.5) * 0.1, y + (rng.random() - 0.5) * 0.1, z + 0.01), 0.03 + rng.random() * 0.02,
                              (1.3, 1, 0.5), 1, lisse=False)
+            elif typ == "feuilles":
+                # tapis de feuilles mortes (automne) : petites ellipses plates orangées, rouges et dorées posées au sol
+                for k in range(6):
+                    a = rng.random() * 6.283
+                    d = 0.02 + rng.random() * 0.07
+                    L.sphere(Mc(rng.choice(["#e0822e", "#c9502c", "#e2b33c", "#a8642a"]), 0.85, 0.08),
+                             (x + math.cos(a) * d, y + math.sin(a) * d, z + 0.022), 0.032, (1.4, 0.8, 0.18), 1,
+                             rz=rng.random() * 3.14, lisse=False)
             elif typ == "massif":
                 L.cylindre(Mc("#6b4a33", 0.95, 0.1), (x, y, z), 0.19, 0.04, 16)
                 if self.hiver:
                     L.sphere(Mc("#f7fafc", 0.6, 0.04), (x, y, z + 0.04), 0.18, (1, 1, 0.25))
                 else:
+                    teintes = (["#d0552e", "#e2b33c", "#8a2a3a", "#f08a3a"] if self.saison == "automne"
+                               else ["#e86aa0", "#f6e05a", "#ffffff", "#f08a3a"])
                     for k in range(8):
                         a = k * 0.785
-                        L.sphere(Mc(rng.choice(["#e86aa0", "#f6e05a", "#ffffff", "#f08a3a"]), 0.6, 0.0),
+                        L.sphere(Mc(rng.choice(teintes), 0.6, 0.0),
                                  (x + math.cos(a) * 0.12, y + math.sin(a) * 0.12, z + 0.07), 0.035)
 
         def _sillons(self, L, c, l):
@@ -1424,7 +1442,7 @@ if DANS_BLENDER:
         o.rotation_euler = (math.radians(38), 0, math.radians(28))
         sc.collection.objects.link(o)
 
-    def regler_rendu(sc, taille_x, taille_y, echantillons, transparent=False):
+    def regler_rendu(sc, taille_x, taille_y, echantillons, transparent=False, debruitage=False):
         sc.render.engine = "CYCLES"
         sc.cycles.device = "CPU"
         sc.cycles.samples = echantillons
@@ -1437,7 +1455,9 @@ if DANS_BLENDER:
         sc.cycles.caustics_reflective = False
         sc.cycles.caustics_refractive = False
         sc.cycles.use_adaptive_sampling = False
-        debruit = bool(getattr(bpy.app.build_options, "openimagedenoise", False))
+        # Débruitage seulement s'il est demandé (`--debruitage 1`) ET présent dans ce Blender : par défaut, rendu sans
+        # débruitage (décision des essais : 48 échantillons suffisent, et le résultat ne dépend pas du Blender installé).
+        debruit = bool(debruitage) and bool(getattr(bpy.app.build_options, "openimagedenoise", False))
         sc.cycles.use_denoising = debruit
         if debruit:
             sc.cycles.denoiser = "OPENIMAGEDENOISE"
@@ -1553,7 +1573,7 @@ if DANS_BLENDER:
         cam = carte.camera()
         eclairage(sc, carte.saison)
         taille = int(opts["taille"])
-        debruit = regler_rendu(sc, taille, taille, int(opts["echantillons"]))
+        debruit = regler_rendu(sc, taille, taille, int(opts["echantillons"]), debruitage=int(opts.get("debruitage", 0)))
         t_scene = time.time() - t0
         png = os.path.join(sortie, f"{opts['nom']}.png")
         sc.render.filepath = png
@@ -1640,7 +1660,8 @@ if DANS_BLENDER:
         with open(os.path.join(sortie, "carte.json"), "w", encoding="utf-8") as f:
             json.dump(res, f, ensure_ascii=False, indent=1)
         # ---- contrôles
-        for chemin in (os.path.dirname(os.path.abspath(opts["plan"])), "/work"):
+        # controle_carte.py : à côté de ce script (voisin generation-3d), à côté du plan ou dans /work (lanceur)
+        for chemin in (os.path.dirname(os.path.abspath(__file__)), os.path.dirname(os.path.abspath(opts["plan"])), "/work"):
             if chemin not in sys.path:
                 sys.path.insert(0, chemin)
         import controle_carte
@@ -2016,7 +2037,8 @@ if DANS_BLENDER:
         attrape.name = "attrape_ombre"
         attrape.is_shadow_catcher = True
         cell = TAILLE_CELLULE
-        debruit = regler_rendu(sc, cell, cell, int(opts.get("echantillons_heros", 64)), transparent=True)
+        debruit = regler_rendu(sc, cell, cell, int(opts.get("echantillons_heros", 64)), transparent=True,
+                               debruitage=int(opts.get("debruitage", 0)))
         directions = (("bas", 0.0), ("haut", math.pi), ("droite", math.pi / 2))
         colonnes = [("marche", i / 6.0, False) for i in range(6)] + [("repos", None, False), ("parle", None, True)]
         lignes = list(directions)

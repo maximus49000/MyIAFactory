@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette : forme et analyse d'un joueur</title>
+<style>
+:root{--bg:#0e141a;--carte:#1a222c;--carte2:#222c38;--vert:#00c98d;--ambre:#f5a623;--rouge:#e5534b;--txt:#e8eef2;--txt2:#93a1ad;--trait:#2c3846;
+--f4:#00c98d;--f3:#7fd6a4;--f2:#9aa5a0;--f1:#f5a623;--f0:#ff6b62}
+*{box-sizing:border-box}
+html,body{margin:0;background:#070a0e;color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;align-items:center}
+#tel{--ts:1;width:100%;max-width:412px;background:var(--bg);min-height:100vh;position:relative;padding-bottom:90px;font-size:calc(14px*var(--ts))}
+#tel.x13{--ts:1.3}
+
+header{position:sticky;top:0;z-index:20;background:#0b1016;border-bottom:1px solid var(--trait)}
+.vues{display:flex;overflow-x:auto;gap:6px;padding:8px}
+.vues button,.regl button,.puces button,.seg button{font:inherit;font-size:12px;color:var(--txt);background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:6px 10px;white-space:nowrap;cursor:pointer}
+.vues button.on,.regl button.on,.puces button.on,.seg button.on{background:var(--vert);color:#00241a;border-color:var(--vert);font-weight:700}
+.regl{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 8px}
+.regl span{font-size:11px;color:var(--txt2);align-self:center}
+h1{font-size:calc(18px*var(--ts));margin:12px 14px 2px}
+h2{font-size:calc(12px*var(--ts));margin:14px 14px 4px;color:var(--txt2);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+p.sous{margin:0 14px 6px;color:var(--txt2);font-size:calc(12px*var(--ts));line-height:1.4}
+.note{margin:12px;padding:10px 12px;border:1px dashed #3a4a5c;border-radius:12px;color:#b9c6d2;font-size:12px;line-height:1.45}
+.note b{color:var(--ambre)}
+.ex{display:inline-block;font-size:10px;font-weight:700;color:#3b2c05;background:var(--ambre);border-radius:6px;padding:1px 6px;vertical-align:middle;margin-left:6px;letter-spacing:.03em}
+.bloc{margin:8px 12px;background:var(--carte);border-radius:16px;padding:10px 12px}
+.bloc h3{margin:0 0 6px;font-size:calc(11px*var(--ts));color:var(--txt2);letter-spacing:.06em;text-transform:uppercase}
+.bloc p{margin:6px 0;line-height:1.45}
+.vue{display:none}.vue.on{display:block}
+.puces,.seg{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 6px}
+/* ---------- la flèche de forme : un vrai symbole, orientation + pastille + couleur ---------- */
+svg.fl{flex:none;display:inline-block;vertical-align:middle}
+.fl .pa{stroke-width:1.5}
+.fl.n4 .pa{fill:var(--f4);stroke:var(--f4)}.fl.n4 .fa{fill:#06120d}
+.fl.n3 .pa{fill:color-mix(in srgb,var(--f3) 20%,transparent);stroke:var(--f3)}.fl.n3 .fa{fill:var(--f3)}
+.fl.n2 .pa{fill:color-mix(in srgb,var(--f2) 14%,transparent);stroke:color-mix(in srgb,var(--f2) 60%,transparent)}.fl.n2 .fa{fill:var(--f2)}
+.fl.n1 .pa{fill:color-mix(in srgb,var(--f1) 20%,transparent);stroke:var(--f1)}.fl.n1 .fa{fill:var(--f1)}
+.fl.n0 .pa{fill:var(--f0);stroke:var(--f0)}.fl.n0 .fa{fill:#1a0806}
+.fl.faible .pa{fill:none;stroke:#7d8994;stroke-dasharray:2.5 2.5}.fl.faible .fa{fill:none;stroke:#aab4bd;stroke-width:1.4;stroke-linejoin:round}
+.fl.ind .pa{fill:none;stroke:#5b6772;stroke-dasharray:1.5 3}.fl.ind .tr{stroke:#7d8994;stroke-width:2.4;stroke-linecap:round}
+/* ---------- effectif ---------- */
+.lg{display:flex;align-items:center;gap:8px;height:calc(44px*var(--ts));padding:0 12px;border-bottom:1px solid #18202a;cursor:pointer}
+.lg .num{width:22px;color:var(--txt2);text-align:right;font-variant-numeric:tabular-nums;font-size:calc(12px*var(--ts))}
+.lg .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.lg .age{width:26px;text-align:right;color:var(--txt2);font-size:calc(12px*var(--ts))}
+.lg .nt{width:34px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.poste{padding:8px 14px 4px;color:var(--txt2);font-size:calc(11px*var(--ts));letter-spacing:.06em;text-transform:uppercase;font-weight:700;display:flex;justify-content:space-between}
+.legende{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+.legende small{color:var(--txt2);display:block;font-size:calc(11px*var(--ts))}
+.resumeEq{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--txt2);font-size:calc(12px*var(--ts))}
+.resumeEq span{display:inline-flex;align-items:center;gap:3px}
+/* ---------- avant-match ---------- */
+.match{margin:8px 12px;background:var(--carte);border-radius:16px;padding:10px 12px;text-align:center}
+.match .eqs{display:flex;align-items:center;gap:8px;font-weight:800;font-size:calc(15px*var(--ts))}
+.match .eqs span{flex:1}.match .eqs .c{flex:none;font-size:calc(18px*var(--ts))}
+.match small{color:var(--txt2)}
+.bandeau{margin:8px 12px;padding:8px 12px;border-radius:12px;background:#3b2c05;color:#ffd58a;font-size:calc(12px*var(--ts));line-height:1.4}
+.terrain{margin:8px 12px;border-radius:16px;background:linear-gradient(#123524,#0f2c1e);padding:10px 4px;border:1px solid #1d4a33}
+.rang{display:flex;justify-content:space-around;margin:6px 0}
+.pj{width:25%;max-width:84px;text-align:center;cursor:pointer;font-size:calc(11px*var(--ts));line-height:1.15}
+.pj .rd{width:30px;height:30px;border-radius:50%;background:#e8eef2;color:#0e141a;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 2px;position:relative;font-size:12px}
+.pj .rd svg{position:absolute;right:-13px;bottom:-5px;background:#0f2c1e;border-radius:6px}
+.pj .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.deux .l{display:flex;align-items:center;gap:6px;height:calc(30px*var(--ts));font-size:calc(12px*var(--ts));cursor:pointer}
+.deux .l .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deux .l.d{flex-direction:row-reverse;text-align:right}
+/* ---------- fiche ---------- */
+.ident{display:flex;gap:12px;align-items:center;margin:10px 12px}
+.photo{width:56px;height:56px;border-radius:50%;background:#31404f;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex:none}
+.tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 12px}
+.tuile{background:var(--carte);border-radius:12px;padding:8px;text-align:center}
+.tuile b{display:block;font-size:calc(18px*var(--ts))}.tuile small{color:var(--txt2);font-size:calc(11px*var(--ts))}
+.formeT{display:flex;gap:12px;align-items:center}
+.formeT .lib{font-weight:800;font-size:calc(16px*var(--ts))}
+.formeT small{color:var(--txt2);display:block}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.btn{flex:1;min-height:44px;border:1px solid var(--vert);border-radius:22px;background:transparent;color:var(--vert);font:inherit;font-weight:700;padding:0 12px;cursor:pointer}
+.btn.plein{background:var(--vert);color:#00241a}
+.barres{display:flex;align-items:center;gap:3px;height:64px;margin-top:6px}
+.barres .b{flex:1;height:100%;position:relative}
+.barres .b i{position:absolute;left:10%;right:10%;border-radius:2px}
+.barres .axe{position:absolute;left:0;right:0;top:50%;border-top:1px dashed #44515f}
+.etq{display:flex;gap:3px;font-size:10px;color:var(--txt2);text-align:center}
+.etq span{flex:1;white-space:nowrap;overflow:hidden}
+table.t{width:100%;border-collapse:collapse;font-size:calc(12px*var(--ts))}
+table.t th{color:var(--txt2);font-weight:600;text-align:right;padding:4px 3px;border-bottom:1px solid var(--trait)}
+table.t td{text-align:right;padding:5px 3px;border-bottom:1px solid #18202a;font-variant-numeric:tabular-nums}
+table.t th:first-child,table.t td:first-child{text-align:left}
+.pile{display:flex;height:10px;border-radius:5px;overflow:hidden;min-width:70px;background:#27323f}
+.pile i{display:block;height:100%}
+.pile i.g{background:repeating-linear-gradient(135deg,#55616d 0 2px,#2a3440 2px 4px)}
+.per{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #18202a;cursor:pointer}
+.per:last-child{border:0}
+.per .tx{flex:1}.per small{color:var(--txt2);display:block}
+/* ---------- carrière ---------- */
+#courbe{width:100%;height:auto;display:block;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+#detail{min-height:calc(74px*var(--ts));margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--carte2);font-size:calc(12px*var(--ts));line-height:1.45}
+#detail small{color:var(--txt2)}
+.sai{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer;font-size:calc(12px*var(--ts))}
+.sai .a{width:calc(50px*var(--ts));flex:none;font-weight:700;white-space:nowrap}.sai .c{width:74px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sai .pile{flex:1}.sai .n{width:30px;text-align:right;font-variant-numeric:tabular-nums}
+/* ---------- calcul ---------- */
+.echelle{position:relative;height:46px;margin:10px 4px 22px}
+.echelle .z{position:absolute;top:14px;height:14px}
+.echelle .m{position:absolute;top:6px;width:2px;height:30px;background:#fff}
+.echelle .g{position:absolute;top:32px;font-size:10px;color:var(--txt2);transform:translateX(-50%)}
+.echelle svg{position:absolute;top:-8px;transform:translateX(-50%)}
+.conf{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center}
+.conf small{color:var(--txt2);display:block}
+/* ---------- feuille basse ---------- */
+#voile{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:40}
+#feuille{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:412px;background:var(--carte2);border-radius:18px 18px 0 0;padding:14px 16px 20px;display:none;z-index:41}
+#feuille p{margin:8px 0;line-height:1.45}
+#feuille small{color:var(--txt2)}
+@media(min-width:700px){body{padding:16px 0}#tel{border-radius:18px;overflow:hidden;min-height:0;border:1px solid var(--trait)}}
+</style>
+</head>
+<body>
+<div id="tel">
+<header>
+  <div class="vues" id="vues"></div>
+  <div class="regl">
+    <span>Texte</span><button data-r="ts" data-v="" class="on">×1</button><button data-r="ts" data-v="x13">×1,3</button>
+  </div>
+</header>
+
+<!-- 1. EFFECTIF -->
+<section class="vue on" id="v-effectif">
+  <h1>FC Exemple · Effectif <span class="ex">EXEMPLE</span></h1>
+  <p class="sous">Saison 2026-2027. La flèche est posée entre l'âge et la note : la ligne garde sa hauteur. Toucher un joueur ouvre son résumé.</p>
+  <div class="seg" id="triEff"><button data-t="poste" class="on">Par poste</button><button data-t="forme">Par forme</button></div>
+  <div id="effectif"></div>
+  <div class="bloc"><h3>Légende : les 5 niveaux</h3><div class="legende" id="legende"></div></div>
+  <div class="note"><b>Maquette.</b> Joueurs et clubs fictifs, chiffres d'exemple. La forme de « L. Marchetti » est calculée dans la page à partir de sa série de matchs d'exemple, avec la règle décrite dans l'onglet « Calcul ».</div>
+</section>
+
+<!-- 2. AVANT-MATCH -->
+<section class="vue" id="v-avant">
+  <h1>Avant-match <span class="ex">EXEMPLE</span></h1>
+  <div class="seg" id="segMatch"><button data-m="venir" class="on">Match à venir</button><button data-m="passe">Match passé (12 mars 2022)</button></div>
+  <div class="match" id="carteMatch"></div>
+  <div id="bandeauPasse"></div>
+  <div class="bloc"><h3>Forme des deux onze</h3><div id="formeOnze"></div></div>
+  <h2 id="titreCompo">Équipe probable</h2>
+  <div class="seg" id="segCote"><button data-c="0" class="on">FC Exemple</button><button data-c="1">AS Maquette</button><button data-c="liste">Les deux, en liste</button></div>
+  <div id="compo"></div>
+  <div class="note">La flèche est accrochée à la pastille du joueur (terrain) ou placée à côté du nom (liste) : aucune ligne n'est ajoutée. Un joueur sans assez de matchs récents porte la pastille pointillée « indéterminé », jamais une flèche inventée.</div>
+</section>
+
+<!-- 3. FICHE JOUEUR -->
+<section class="vue" id="v-fiche">
+  <div class="ident"><div class="photo">LM</div><div style="flex:1"><div style="font-size:calc(18px*var(--ts));font-weight:800">Léo Marchetti <span class="ex">EXEMPLE</span></div><div style="color:var(--txt2);font-size:calc(12px*var(--ts))">n° 8 · Milieu · FC Exemple · 27 ans</div></div><button id="flecheFiche" aria-label="Voir l'analyse complète de la forme" style="background:none;border:0;padding:4px;cursor:pointer"></button></div>
+  <div class="tuiles" id="tuiles"></div>
+  <div class="bloc"><h3>Derniers matchs (déjà dans l'application)</h3><p style="color:var(--txt2);font-size:calc(12px*var(--ts))">Les tuiles de notes existantes restent à leur place ; la flèche de forme est dans l'encart du joueur, sans texte : un toucher ouvre l'analyse complète. Le reste de la fiche (statistiques, saisons, matchs) ne change pas.</p></div>
+</section>
+
+<!-- 4. ANALYSE COMPLETE -->
+<section class="vue" id="v-analyse">
+  <h1>Analyse de Léo Marchetti <span class="ex">EXEMPLE</span></h1>
+  <p class="sous">Texte produit par des règles à partir des chiffres (aucune rédaction par une IA en ligne). Chaque phrase cite le chiffre qui la justifie.</p>
+  <div id="analyse"></div>
+  <div class="btns" style="margin:8px 12px"><button class="btn plein" id="bCarriere">Évolution de carrière ›</button></div>
+</section>
+
+<!-- 5. CARRIERE -->
+<section class="vue" id="v-carriere">
+  <h1>Évolution de la forme <span class="ex">EXEMPLE</span></h1>
+  <p class="sous">Chaque point est la forme <b>avant</b> un match, calculée avec les seuls matchs antérieurs. Glisser le doigt sur la courbe pour lire un match.</p>
+  <div class="puces" id="pucesSaison"></div>
+  <div class="bloc" style="padding:8px 6px"><svg id="courbe" viewBox="0 0 380 230" role="img" aria-label="Courbe de l'indice de forme"></svg><div id="detail"></div></div>
+  <div class="bloc"><h3>Par saison (toucher pour zoomer)</h3><div id="parSaison"></div>
+    <p style="color:var(--txt2);font-size:calc(11px*var(--ts));margin:6px 0 0">Barre : part des matchs abordés dans chaque niveau, de la grande méforme (à gauche) à la très grande forme (à droite) ; hachuré : indéterminé.</p></div>
+  <div class="bloc"><h3>Périodes marquantes</h3><div id="periodes"></div></div>
+</section>
+
+<!-- 6. CALCUL -->
+<section class="vue" id="v-calcul">
+  <h1>Comment c'est calculé</h1>
+  <p class="sous">La forme compare les derniers matchs du joueur à <b>son propre niveau habituel</b>. Elle est toujours calculée avec les seuls matchs joués avant la date regardée.</p>
+  <div class="bloc"><h3>L'exemple : L. Marchetti aujourd'hui</h3><div id="calcEx"></div></div>
+  <div class="bloc"><h3>De l'indice à la flèche</h3><div class="echelle" id="echelle"></div>
+    <p style="font-size:calc(12px*var(--ts));color:var(--txt2)">Seuils fixes : ±20 et ±50. Pour changer de flèche, l'indice doit dépasser le seuil de 16 points (la flèche ne clignote pas) et elle ne bouge que d'un cran par match. Parts mesurées sur une base réelle (voir le document), de la grande méforme à la très grande forme : 8 % · 21 % · 40 % · 21 % · 11 %.</p></div>
+  <div class="bloc"><h3>Les ingrédients</h3>
+    <p><b>1. Score de chaque match.</b> La note du match, rapportée à la norme du poste dans la compétition (connue à la date du match), moins la moitié de l'écart moyen de ses coéquipiers ce jour-là (pour ne pas confondre la forme du joueur et celle de son équipe). Poids : minutes ÷ 90.</p>
+    <p><b>2. Niveau récent.</b> Ses 8 derniers matchs des 75 derniers jours (hors intersaison), le plus récent pesant 1, puis 0,85, 0,72…</p>
+    <p><b>3. Niveau habituel.</b> Les 40 matchs d'avant (18 mois au plus), ramenés vers la norme du poste quand ils sont peu nombreux.</p>
+    <p><b>4. Indice.</b> (récent − habituel) × fiabilité, de −100 à +100. 0 = son niveau habituel.</p>
+    <p style="color:var(--txt2);font-size:calc(12px*var(--ts))">Dans cette maquette, l'étape 1 est simplifiée (note − 6,8, sans coéquipiers).</p></div>
+  <div class="bloc"><h3>Confiance</h3><div class="conf" id="confiance"></div></div>
+  <div class="bloc"><h3>Selon les données disponibles</h3>
+    <table class="t"><tr><th>Données du match</th><th>Ce qu'on affiche</th></tr>
+    <tr><td>Notes de match (grands championnats depuis 2015-2016)</td><td>Flèche pleine</td></tr>
+    <tr><td>Feuilles de match seules : titularisations, minutes, buts, cartons (saisons anciennes)</td><td>Flèche grisée au mieux</td></tr>
+    <tr><td>Totaux de saison seulement</td><td>Indéterminé</td></tr></table></div>
+</section>
+
+<div id="voile"></div><div id="feuille"></div>
+</div>
+
+<script>
+"use strict";
+/* ============ outils ============ */
+var J = 86400000, AUJ = Date.UTC(2026, 11, 18), PROCHAIN = Date.UTC(2026, 11, 19), PASSE = Date.UTC(2022, 2, 12);
+var MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+var LIB = ["Grande méforme", "Méforme", "Neutre", "En forme", "Très grande forme"];
+var LIBC = ["faible", "moyenne", "haute"];
+var ANGLE = [90, 45, 0, -45, -90];
+function $(i) { return document.getElementById(i); }
+function fr(x, d) { return x.toFixed(d === undefined ? 1 : d).replace(".", ","); }
+function signe(n) { return (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n); }
+function dateFr(t, court) { var d = new Date(t); return (court ? "" : d.getUTCDate() + " ") + MOIS[d.getUTCMonth()] + " " + d.getUTCFullYear(); }
+function saisonFr(a) { return a + "-" + String(a + 1).slice(2); }
+/* la flèche : niveau 0..4 ou null (indéterminé), confiance 2 haute, 1 moyenne, 0 faible */
+function fleche(n, conf, taille) {
+  taille = taille || 24;
+  var lib = n === null ? "Forme indéterminée" : LIB[n] + (conf === 0 ? " (confiance faible)" : "");
+  var cl = n === null ? "ind" : "n" + n + (conf === 0 ? " faible" : "");
+  var dedans = n === null ? '<line class="tr" x1="8" y1="12" x2="16" y2="12"/>'
+    : '<polygon class="fa" transform="rotate(' + ANGLE[n] + ' 12 12)" points="4.5,10.2 12.6,10.2 12.6,6 19.8,12 12.6,18 12.6,13.8 4.5,13.8"/>';
+  return '<svg class="fl ' + cl + '" width="' + taille + '" height="' + taille + '" viewBox="0 0 24 24" role="img" aria-label="' + lib + '"><title>' + lib + '</title><rect class="pa" x="1.5" y="1.5" width="21" height="21" rx="6"/>' + dedans + '</svg>';
+}
+function alea(graine) { var a = graine >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ============ la série d'exemple de L. Marchetti ============ */
+var ADV = ["AS Maquette", "Olympique Fictif", "US Démo", "Racing Essai", "Stade Modèle", "SC Gabarit", "FC Brouillon", "AC Croquis", "Étoile Prototype", "Entente Esquisse", "FC Exemple"];
+var SAISONS = [
+  { a: 2018, club: "US Démo", lig: "Ligue 2", N: 34, niv: 6.65, ph: [[0, .6, 0], [.6, 1.01, .3]], deb: .3 },
+  { a: 2019, club: "US Démo", lig: "Ligue 2", N: 34, niv: 6.85, ph: [[0, .45, .5], [.45, 1.01, 0]] },
+  { a: 2020, club: "FC Exemple", lig: "Ligue 1", N: 34, niv: 6.8, ph: [[0, .35, -.45], [.35, 1.01, .05]] },
+  { a: 2021, club: "FC Exemple", lig: "Ligue 1", N: 34, niv: 6.9, ph: [[0, .5, 0], [.5, 1.01, .7]] },
+  { a: 2022, club: "FC Exemple", lig: "Ligue 1", N: 34, niv: 6.9, ph: [[0, .2, .1], [.55, 1.01, -.5]], abs: [.2, .55], rem: [.55, .68] },
+  { a: 2023, club: "FC Exemple", lig: "Ligue 1", N: 34, niv: 6.9, ph: [[0, 1.01, 0]] },
+  { a: 2024, club: "FC Exemple", lig: "Ligue 1", N: 34, niv: 6.9, ph: [[0, .5, .1], [.5, 1.01, -.5]] },
+  { a: 2025, club: "FC Exemple", lig: "Ligue 1", N: 34, niv: 6.85, ph: [[0, .7, 0], [.7, 1.01, .3]] },
+  { a: 2026, club: "FC Exemple", lig: "Ligue 1", N: 16, niv: 6.9, ph: [[0, .55, -.05], [.55, 1.01, .32]], pas: 8 }
+];
+var M = [];
+(function () {
+  var r = alea(20261218);
+  function gauss() { return Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()); }
+  SAISONS.forEach(function (s) {
+    var t0 = Date.UTC(s.a, 7, 15), pas = s.pas || 280 / (s.N - 1);
+    for (var i = 0; i < s.N; i++) {
+      var f = i / (s.N - 1), t = t0 + Math.round(i * pas) * J;
+      var forcee = t === PASSE || (s.a === 2021 && Math.abs(t - PASSE) < 4 * J);
+      if ((s.deb && f < s.deb) || (s.abs && f >= s.abs[0] && f < s.abs[1])) continue;
+      if (!forcee && r() < .06) continue;
+      var delta = 0; s.ph.forEach(function (p) { if (f >= p[0] && f < p[1]) delta = p[2] * .6; });
+      var retour = s.rem && f >= s.rem[0] && f < s.rem[1];
+      var u = r(), min = retour ? 20 + Math.round(r() * 15) : u < .78 ? 90 : u < .93 ? 60 + Math.round(r() * 25) : 15 + Math.round(r() * 15);
+      var note = s.niv + delta + .45 * gauss();
+      if (min < 40) note = 6.6 + (note - 6.6) * .5;
+      note = Math.round(Math.max(5.2, Math.min(9.4, note)) * 10) / 10;
+      var buts = r() < .1 + .25 * Math.max(0, note - 7) ? 1 : 0, passes = r() < .1 + .2 * Math.max(0, note - 7) ? 1 : 0;
+      var adv = ADV[(i * 7 + s.a) % ADV.length]; if (adv === s.club) adv = ADV[(i * 7 + s.a + 1) % ADV.length];
+      if (forcee) adv = "AS Maquette";
+      var bp = buts + Math.floor(r() * 2.4), bc = Math.floor(r() * 2.2);
+      M.push({ t: forcee ? PASSE : t, a: s.a, club: s.club, lig: s.lig, adv: adv, dom: forcee || i % 2 === 0, bp: bp, bc: bc, min: min, tit: min >= 45, note: note, buts: buts, passes: passes, z: (note - 6.8) / .6, p: Math.min(1, min / 90) });
+    }
+  });
+  M.sort(function (x, y) { return x.t - y.t; });
+})();
+
+/* ============ le calcul de la forme (même règle que le document, étape 1 simplifiée) ============ */
+var SEUILS = [-50, -20, 20, 50], MARGE = 16, RECENTS = 8, DECR = .85, JOURS_RECENTS = 75, BASE_MAX = 40, JOURS_BASE = 540, K_BASE = 8;
+function joursUtiles(a, b) { /* jours entre deux dates, intersaison (60 jours autour de juillet) non comptée */
+  var j = (b - a) / J, ya = new Date(a).getUTCFullYear(), yb = new Date(b).getUTCFullYear();
+  for (var y = ya; y <= yb; y++) { var jl = Date.UTC(y, 6, 1); if (a < jl && b > jl) j -= 60; }
+  return j;
+}
+function niveauDe(i) { return i < SEUILS[0] ? 0 : i < SEUILS[1] ? 1 : i < SEUILS[2] ? 2 : i < SEUILS[3] ? 3 : 4; }
+function avecInertie(i, prec) {
+  var n = niveauDe(i);
+  if (prec === null || n === prec) return n;
+  if (n > prec) { while (n > prec && i < SEUILS[n - 1] + MARGE) n--; return Math.min(n, prec + 1); }
+  while (n < prec && i >= SEUILS[n] - MARGE) n++; return Math.max(n, prec - 1);
+}
+/* état de forme à l'instant t : uniquement les matchs STRICTEMENT antérieurs à t */
+function etatA(t) {
+  var i = M.length - 1; while (i >= 0 && M[i].t >= t) i--;
+  var dernier = i >= 0 ? M[i] : null, j = i, k = 0, sw = 0, sz = 0, sn = 0, mn = 0, nb = 0, rec = [];
+  while (j >= 0 && k < RECENTS && joursUtiles(M[j].t, t) <= JOURS_RECENTS) { var w = Math.pow(DECR, k) * M[j].p; sw += w; sz += w * M[j].z; sn += w * M[j].note; mn += M[j].min; nb++; rec.push({ m: M[j], w: w }); j--; k++; }
+  if (nb < 2 || mn < 90) return { ind: true, nb: nb, mn: mn, dernier: dernier, jours: dernier ? Math.round((t - dernier.t) / J) : null };
+  var bw = 0, bz = 0, bn = 0, nbb = 0;
+  while (j >= 0 && nbb < BASE_MAX && joursUtiles(M[j].t, t) <= JOURS_BASE) { bw += M[j].p; bz += M[j].p * M[j].z; bn += M[j].p * M[j].note; nbb++; j--; }
+  var recent = sz / sw, base = bz / (bw + K_BASE), fi = Math.min(1, sw / 2.6) * (.6 + .4 * Math.min(1, bw / 10));
+  var I = Math.max(-100, Math.min(100, Math.round((recent - base) * fi * 100)));
+  var conf = nb >= 4 && mn >= 270 && nbb >= 10 ? 2 : nb >= 3 && mn >= 180 && nbb >= 5 ? 1 : 0;
+  return { ind: false, I: I, conf: conf, nb: nb, mn: mn, nbb: nbb, recent: recent, base: base, fi: fi, rec: rec, noteRec: sn / sw, noteBase: bw ? bn / bw : null, dernier: dernier };
+}
+/* la série : forme AVANT chaque match, puis la forme d'aujourd'hui (avant le prochain match) */
+var SERIE = [], prec = null;
+M.forEach(function (m) { var e = etatA(m.t); e.m = m; e.niv = e.ind ? null : avecInertie(e.I, prec); prec = e.niv; SERIE.push(e); });
+var ACTUEL = etatA(PROCHAIN); ACTUEL.niv = ACTUEL.ind ? null : avecInertie(ACTUEL.I, prec);
+function serieDe(a) { return SERIE.filter(function (e) { return a === "tout" || e.m.a === a; }); }
+function formeAvant(t) { for (var i = 0; i < SERIE.length; i++) if (SERIE[i].m.t === t) return SERIE[i]; return ACTUEL; }
+/* périodes : au moins 5 avant-matchs de suite en forme (3, 4) ou en méforme (0, 1) */
+var PERIODES = (function () {
+  var res = [], cur = null;
+  function fin() { if (cur && cur.e.length >= 5) res.push(cur); cur = null; }
+  SERIE.forEach(function (e) {
+    var g = e.niv === null ? 0 : e.niv >= 3 ? 1 : e.niv <= 1 ? -1 : 0;
+    if (cur && g === cur.g && g !== 0) cur.e.push(e); else { fin(); if (g !== 0) cur = { g: g, e: [e] }; }
+  });
+  fin();
+  res.forEach(function (p) {
+    p.debut = p.e[0].m.t; p.finT = p.e[p.e.length - 1].m.t; p.n = p.e.length;
+    p.I = p.e.reduce(function (s, e) { return s + e.I; }, 0) / p.n; p.note = p.e.reduce(function (s, e) { return s + e.m.note; }, 0) / p.n;
+    p.poids = Math.abs(p.I) * Math.sqrt(p.n); p.club = p.e[0].m.club; p.a = p.e[0].m.a;
+  });
+  return res.sort(function (x, y) { return y.poids - x.poids; });
+})();
+function bilanSaison(a) {
+  var es = serieDe(a), c = [0, 0, 0, 0, 0], ind = 0, min = 0, sn = 0, sp = 0, buts = 0, passes = 0, tit = 0;
+  es.forEach(function (e) { if (e.niv === null) ind++; else c[e.niv]++; min += e.m.min; sn += e.m.note * e.m.p; sp += e.m.p; buts += e.m.buts; passes += e.m.passes; tit += e.m.tit ? 1 : 0; });
+  return { a: a, n: es.length, c: c, ind: ind, min: min, note: sp ? sn / sp : null, buts: buts, passes: passes, tit: tit, club: es.length ? es[es.length - 1].m.club : "" };
+}
+function pile(b) {
+  var h = "", tot = b.n || 1;
+  for (var k = 0; k < 5; k++) if (b.c[k]) h += '<i style="width:' + (100 * b.c[k] / tot) + '%;background:var(--f' + k + ')" title="' + LIB[k] + ' : ' + b.c[k] + '"></i>';
+  if (b.ind) h += '<i class="g" style="width:' + (100 * b.ind / tot) + '%" title="Indéterminé : ' + b.ind + '"></i>';
+  return '<span class="pile" role="img" aria-label="' + b.c.map(function (x, k) { return LIB[k] + " " + x; }).join(", ") + ", indéterminé " + b.ind + '">' + h + "</span>";
+}
+
+/* ============ les phrases (règles, pas d'IA) ============ */
+function phrases() {
+  var e = ACTUEL, p = [];
+  if (e.ind) return ["Forme indéterminée : " + (e.dernier ? "son dernier match remonte à " + e.jours + " jours." : "aucun match connu.")];
+  var comp = ["nettement en dessous de", "en dessous de", "à", "au-dessus de", "nettement au-dessus de"][e.niv];
+  p.push("Léo Marchetti est " + ["en grande méforme", "en méforme", "dans sa forme habituelle", "en forme", "en très grande forme"][e.niv] + " : sur ses " + e.nb + " derniers matchs, il joue " + comp + " son niveau habituel (note moyenne " + fr(e.noteRec, 2) + " contre " + fr(e.noteBase, 2) + " d'habitude).");
+  var ds = SERIE.slice(-4), il4 = ds.length && !ds[0].ind ? ds[0].I : null;
+  if (il4 !== null) { var d = e.I - il4; p.push(d >= 15 ? "La tendance est à la hausse : son indice est passé de " + signe(il4) + " à " + signe(e.I) + " en quatre matchs." : d <= -15 ? "La tendance est à la baisse : son indice est passé de " + signe(il4) + " à " + signe(e.I) + " en quatre matchs." : "La tendance est stable depuis quatre matchs (indice " + signe(il4) + " puis " + signe(e.I) + ")."); }
+  var depuis = null;
+  for (var i = SERIE.length - 1; i >= 0; i--) { if (!SERIE[i].ind && (e.I >= 0 ? SERIE[i].I > e.I : SERIE[i].I < e.I)) { depuis = SERIE[i].m.t; break; } }
+  if (Math.abs(e.I) >= 20 && depuis !== null && (PROCHAIN - depuis) / J > 150) p.push("C'est son " + (e.I > 0 ? "meilleur" : "plus bas") + " niveau de forme depuis " + dateFr(depuis, true) + ".");
+  var bon = PERIODES.filter(function (x) { return x.g > 0; })[0], bas = PERIODES.filter(function (x) { return x.g < 0; })[0];
+  if (bon) p.push("Sa meilleure période connue : " + periodeFr(bon) + " avec " + bon.club + (bas ? " ; son creux le plus net : " + periodeFr(bas) + "." : "."));
+  return p;
+}
+function periodeFr(x) { var d = dateFr(x.debut, true); return (/^[aoéAO]/.test(d) ? "d'" : "de ") + d + " à " + dateFr(x.finT, true) + " (" + x.n + " matchs, note " + fr(x.note, 2) + ")"; }
+function phraseCourte(n, conf, motif) {
+  if (n === null) return "Indéterminé : " + (motif || "pas assez de matchs récents") + ". Aucune flèche n'est inventée.";
+  return ["Grande méforme : nettement en dessous de son niveau habituel sur ses derniers matchs.", "Méforme : en dessous de son niveau habituel sur ses derniers matchs.", "Neutre : dans sa forme habituelle.", "En forme : au-dessus de son niveau habituel sur ses derniers matchs.", "Très grande forme : nettement au-dessus de son niveau habituel sur ses derniers matchs."][n]
+    + (conf === 0 ? " Confiance faible : " + (motif || "peu de minutes récentes") + "." : "");
+}
+
+/* ============ 1. effectif ============ */
+/* [numéro, nom, poste, âge, note, niveau, confiance, motif] ; « calc » = calculé depuis la série d'exemple */
+var EFFECTIF = [
+  [1, "T. Garance", "G", 31, 6.9, 2, 2], [30, "I. Belkacem", "G", 22, null, null, 0, "aucun match cette saison"],
+  [2, "N. Okafor", "D", 24, 7.0, 3, 2], [4, "R. Vasseur", "D", 29, 6.7, 1, 2], [5, "M. Diallo-Perrin", "D", 26, 7.1, 2, 2], [3, "J. Lindqvist", "D", 33, 6.6, 0, 2], [22, "A. Teixeira", "D", 20, 6.8, 3, 0, "2 entrées en jeu, 48 minutes"], [15, "S. Kowalczyk", "D", 27, 6.8, 2, 1],
+  [8, "L. Marchetti", "M", 27, null, "calc", 2], [6, "B. Haddad", "M", 30, 6.9, 2, 2], [10, "E. Fontaine", "M", 25, 7.3, 4, 2], [14, "K. Mbemba", "M", 23, 6.7, 1, 1], [18, "P. Lorenzi", "M", 34, 6.5, 2, 0, "3 matchs, 110 minutes"], [20, "Y. Amrani", "M", 19, 6.9, null, 0, "1 seul match connu"],
+  [9, "D. Castaing", "F", 28, 7.2, 3, 2], [7, "O. Silvestre", "F", 26, 6.8, 1, 2], [11, "H. Nakamura", "F", 24, 7.0, 2, 2], [19, "V. Brossard", "F", 31, 6.4, null, 0, "blessé : aucun match depuis 9 semaines"], [27, "C. Ilunga", "F", 21, 7.1, 4, 1]
+];
+var POSTES = { G: "Gardiens", D: "Défenseurs", M: "Milieux", F: "Attaquants" };
+function joueurEff(x) {
+  var j = { num: x[0], nom: x[1], poste: x[2], age: x[3], note: x[4], niv: x[5], conf: x[6], motif: x[7], calc: x[5] === "calc" };
+  if (j.calc) { j.niv = ACTUEL.niv; j.conf = ACTUEL.ind ? 0 : ACTUEL.conf; j.note = bilanSaison(2026).note; }
+  return j;
+}
+var triEff = "poste";
+function rendreEffectif() {
+  var js = EFFECTIF.map(joueurEff), h = "";
+  function ligne(j) {
+    return '<div class="lg" data-j="' + j.num + '"><span class="num">' + j.num + '</span><span class="nm">' + j.nom + (triEff === "forme" ? ' <span style="color:var(--txt2);font-weight:400">· ' + POSTES[j.poste].slice(0, 3) + ".</span>" : "") + '</span><span class="age">' + j.age + "</span>" + fleche(j.niv, j.conf, 24) + '<span class="nt">' + (j.note === null ? "–" : fr(j.note)) + "</span></div>";
+  }
+  if (triEff === "poste") {
+    Object.keys(POSTES).forEach(function (p) { h += '<div class="poste"><span>' + POSTES[p] + '</span><span>âge · forme · note</span></div>'; js.filter(function (j) { return j.poste === p; }).forEach(function (j) { h += ligne(j); }); });
+  } else {
+    js.sort(function (a, b) { return (b.niv === null ? -1 : b.niv + (b.conf ? .5 : 0)) - (a.niv === null ? -1 : a.niv + (a.conf ? .5 : 0)); });
+    h += '<div class="poste"><span>De la meilleure forme à la moins bonne</span><span>âge · forme · note</span></div>'; js.forEach(function (j) { h += ligne(j); });
+  }
+  $("effectif").innerHTML = h;
+  Array.prototype.forEach.call($("effectif").querySelectorAll(".lg"), function (el) {
+    el.onclick = function () { var j = js.filter(function (x) { return String(x.num) === el.dataset.j; })[0]; ouvrirFeuille(j, "aujourd'hui"); };
+  });
+}
+function rendreLegende() {
+  var d = ["Nettement au-dessus de son niveau habituel", "Au-dessus de son niveau habituel", "Dans sa forme habituelle", "En dessous de son niveau habituel", "Nettement en dessous de son niveau habituel"], h = "";
+  [4, 3, 2, 1, 0].forEach(function (n, i) { h += fleche(n, 2, 28) + "<div><b>" + LIB[n] + "</b><small>" + d[i] + "</small></div>"; });
+  h += fleche(3, 0, 28) + "<div><b>Flèche grisée, en pointillé</b><small>Même sens, mais confiance faible (peu de minutes récentes ou données réduites)</small></div>";
+  h += fleche(null, 0, 28) + "<div><b>Indéterminé</b><small>Pas assez de matchs récents : aucune flèche n'est inventée</small></div>";
+  $("legende").innerHTML = h;
+}
+
+/* ============ feuille basse ============ */
+function ouvrirFeuille(j, quand) {
+  var h = '<div style="display:flex;gap:12px;align-items:center">' + fleche(j.niv, j.conf, 44) + '<div><div style="font-weight:800;font-size:calc(16px*var(--ts))">' + j.nom + ' <span class="ex">EXEMPLE</span></div><small>' + (j.niv === null ? "Forme indéterminée" : LIB[j.niv]) + " · " + quand + (j.niv !== null ? " · confiance " + LIBC[j.conf] : "") + "</small></div></div>";
+  h += "<p>" + (j.calc && quand === "aujourd'hui" ? phrases()[0] : phraseCourte(j.niv, j.conf, j.motif)) + "</p>";
+  h += '<div class="btns">' + (j.calc ? '<button class="btn plein" id="fFiche">Analyse complète ›</button>' : "") + '<button class="btn" id="fFermer">Fermer</button></div>';
+  $("feuille").innerHTML = h; $("feuille").style.display = $("voile").style.display = "block";
+  $("fFermer").onclick = fermerFeuille; if ($("fFiche")) $("fFiche").onclick = function () { fermerFeuille(); aller("analyse"); };
+}
+function fermerFeuille() { $("feuille").style.display = $("voile").style.display = "none"; }
+$("voile").onclick = fermerFeuille;
+
+/* ============ 2. avant-match ============ */
+/* onze par lignes, du gardien aux attaquants : [numéro, nom, niveau, confiance, motif] */
+var ONZE = {
+  venir: [
+    [[[1, "Garance", 2, 2]], [[2, "Okafor", 3, 2], [5, "Diallo-P.", 2, 2], [4, "Vasseur", 1, 2], [15, "Kowalczyk", 2, 1]], [[6, "Haddad", 2, 2], [8, "Marchetti", "calc", 2], [10, "Fontaine", 4, 2]], [[27, "Ilunga", 4, 1], [9, "Castaing", 3, 2], [7, "Silvestre", 1, 2]]],
+    [[[16, "Pereira", 1, 2]], [[3, "Benali", 2, 2], [4, "Sorensen", 2, 2], [13, "Mercier", 0, 2], [21, "Aubry", 3, 2]], [[8, "Tchakounte", 2, 2], [6, "Rinaldi", 1, 2], [17, "Gaudin", 2, 0, "2 entrées en jeu"], [11, "Yilmaz", 3, 2]], [[9, "Delorme", 2, 2], [18, "Akpan", null, 0, "retour de blessure, 1 match"]]]
+  ],
+  passe: [
+    [[[1, "Garance", 3, 2]], [[2, "Lemaire", 2, 2], [5, "Diallo-P.", 3, 2], [3, "Lindqvist", 2, 2], [12, "Renaud", 1, 2]], [[6, "Haddad", 3, 2], [8, "Marchetti", "calc", 2], [14, "Poulain", 2, 2]], [[7, "Silvestre", 4, 2], [9, "Castaing", 2, 2], [11, "Morel", 0, 1]]],
+    [[[1, "Vidal", 2, 2]], [[2, "Benali", 1, 2], [4, "Sorensen", 2, 2], [5, "Kruger", 2, 2], [3, "Fabre", 1, 2]], [[8, "Tchakounte", 3, 2], [6, "Rinaldi", 2, 2], [10, "Lacroix", 1, 2], [7, "Besson", 2, 0, "peu de minutes"]], [[9, "Delorme", 0, 2], [19, "Ndiaye", 2, 2]]]
+  ]
+};
+var modeMatch = "venir", cote = "0";
+function resoudre(x) { var j = { num: x[0], nom: x[1], niv: x[2], conf: x[3], motif: x[4], calc: x[2] === "calc" }; if (j.calc) { var e = formeAvant(modeMatch === "passe" ? PASSE : PROCHAIN); j.niv = e.niv; j.conf = e.ind ? 0 : e.conf; j.nom = "Marchetti"; } return j; }
+function rendreAvant() {
+  var passe = modeMatch === "passe", m = passe ? M.filter(function (x) { return x.t === PASSE; })[0] : null;
+  $("carteMatch").innerHTML = '<small>Ligue 1 (exemple) · ' + (passe ? "28e journée · 12 mars 2022" : "17e journée · sam. 19 déc. 2026") + '</small><div class="eqs"><span>FC Exemple</span><span class="c">' + (passe ? (m ? m.bp + " – " + m.bc : "2 – 1") : "20:45") + '</span><span>AS Maquette</span></div><small>' + (passe ? "Terminé" : "demain") + "</small>";
+  $("bandeauPasse").innerHTML = passe ? '<div class="bandeau"><b>Forme telle qu\'elle était avant le coup d\'envoi du 12 mars 2022.</b> Seuls les matchs joués avant cette date sont comptés : ni ce match ni les suivants.</div>' : "";
+  $("titreCompo").textContent = passe ? "Compositions (formes d'avant le match)" : "Équipe probable";
+  var eq = ONZE[modeMatch].map(function (e) { return e.map(function (l) { return l.map(resoudre); }); });
+  var h = "";
+  ["FC Exemple", "AS Maquette"].forEach(function (nom, c) {
+    var cpt = [0, 0, 0, 0, 0], ind = 0; eq[c].forEach(function (l) { l.forEach(function (j) { if (j.niv === null) ind++; else cpt[j.niv]++; }); });
+    h += '<div class="resumeEq" style="margin:4px 0"><b style="color:var(--txt);width:92px">' + nom + "</b>" + pile({ n: 11, c: cpt, ind: ind }).replace('class="pile"', 'class="pile" style="flex:1"') + "</div>";
+    h += '<div class="resumeEq" style="margin:0 0 8px 92px">' + [4, 3, 2, 1, 0].filter(function (n) { return cpt[n]; }).map(function (n) { return "<span>" + fleche(n, 2, 16) + cpt[n] + "</span>"; }).join("") + (ind ? "<span>" + fleche(null, 0, 16) + ind + "</span>" : "") + "</div>";
+  });
+  $("formeOnze").innerHTML = h;
+  var quand = passe ? "avant le 12 mars 2022" : "aujourd'hui", tous = [];
+  if (cote === "liste") {
+    h = '<div class="bloc"><div class="deux">';
+    var a = [].concat.apply([], eq[0]), b = [].concat.apply([], eq[1]);
+    for (var i = 0; i < 11; i++) {
+      h += '<div class="l" data-i="' + tous.length + '">' + fleche(a[i].niv, a[i].conf, 22) + '<span class="n">' + a[i].nom + "</span></div>"; tous.push(a[i]);
+      h += '<div class="l d" data-i="' + tous.length + '">' + fleche(b[i].niv, b[i].conf, 22) + '<span class="n">' + b[i].nom + "</span></div>"; tous.push(b[i]);
+    }
+    h += "</div></div>";
+  } else {
+    h = '<div class="terrain">';
+    eq[+cote].slice().reverse().forEach(function (l) {
+      h += '<div class="rang">' + l.map(function (j) { tous.push(j); return '<div class="pj" data-i="' + (tous.length - 1) + '"><div class="rd">' + j.num + fleche(j.niv, j.conf, 20) + '</div><div class="n">' + j.nom + "</div></div>"; }).join("") + "</div>";
+    });
+    h += "</div>";
+  }
+  $("compo").innerHTML = h;
+  Array.prototype.forEach.call($("compo").querySelectorAll("[data-i]"), function (el) { el.onclick = function () { ouvrirFeuille(tous[+el.dataset.i], quand); }; });
+}
+
+/* ============ 3. fiche ============ */
+function barresRecents(e) {
+  if (e.ind) return "";
+  var rec = e.rec.slice().reverse(), h = '<div class="barres"><div class="axe"></div>';
+  rec.forEach(function (r) {
+    var d = Math.max(-1.2, Math.min(1.2, r.m.note - e.noteBase)), ht = Math.abs(d) / 1.2 * 48, n = d >= .5 ? 4 : d >= .2 ? 3 : d > -.2 ? 2 : d > -.5 ? 1 : 0;
+    h += '<div class="b" title="' + dateFr(r.m.t) + " · note " + fr(r.m.note) + '"><i style="' + (d >= 0 ? "bottom:50%" : "top:50%") + ";height:" + Math.max(2, ht) + "%;background:var(--f" + n + ");opacity:" + (.35 + .65 * r.w).toFixed(2) + '"></i></div>';
+  });
+  h += '</div><div class="etq">' + rec.map(function (r) { return "<span>" + fr(r.m.note) + "</span>"; }).join("") + "</div>";
+  return h + '<p style="color:var(--txt2);font-size:calc(11px*var(--ts));margin:4px 0 0">Ses ' + rec.length + " derniers matchs, du plus ancien au plus récent : écart de la note à son niveau habituel (" + fr(e.noteBase, 2) + "). Une barre pâle pèse moins (match ancien ou peu de minutes).</p>";
+}
+function rendreFiche() {
+  var b = bilanSaison(2026), e = ACTUEL;
+  $("tuiles").innerHTML = '<div class="tuile"><b>' + b.n + '</b><small>matchs</small></div><div class="tuile"><b>' + b.min + '</b><small>minutes</small></div><div class="tuile"><b>' + fr(b.note, 2) + "</b><small>note moyenne</small></div>";
+  $("flecheFiche").innerHTML = fleche(e.niv, e.conf, 44);
+  $("flecheFiche").onclick = function () { aller("analyse"); };
+}
+
+/* ============ 4. analyse complète ============ */
+function mini(vals) { /* petite courbe des derniers indices */
+  var W = 300, H = 60, n = vals.length, h = '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Indice de forme avant ses ' + n + ' derniers matchs">';
+  function y(v) { return 4 + (100 - v) / 200 * (H - 8); }
+  h += '<rect x="0" y="' + y(20) + '" width="' + W + '" height="' + (y(-20) - y(20)) + '" fill="#9aa5a0" opacity=".12"/><line x1="0" x2="' + W + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#44515f" stroke-dasharray="3 3"/>';
+  var pts = [];
+  vals.forEach(function (v, i) { if (v !== null) pts.push((8 + i * (W - 16) / (n - 1)).toFixed(1) + "," + y(v).toFixed(1)); });
+  h += '<polyline fill="none" stroke="#e8eef2" stroke-width="2" points="' + pts.join(" ") + '"/>';
+  if (pts.length) { var d = pts[pts.length - 1].split(","); h += '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="4" fill="#fff"/>'; }
+  return h + "</svg>";
+}
+function rendreAnalyse() {
+  var e = ACTUEL, p = phrases(), b26 = bilanSaison(2026), h = "";
+  h += '<div class="bloc"><h3>Résumé</h3><p>' + p.slice(0, 3).join(" ") + "</p></div>";
+  $("bCarriere").onclick = function () { aller("carriere"); };
+  h += '<div class="bloc"><h3>1. Forme actuelle</h3><div class="formeT">' + fleche(e.niv, e.conf, 44) + '<div><div class="lib">' + LIB[e.niv] + "</div><small>indice " + signe(e.I) + " · confiance " + LIBC[e.conf] + "</small></div></div><p>" + p[0] + "</p>" + barresRecents(e) + "</div>";
+  var der = SERIE.slice(-14).map(function (x) { return x.ind ? null : x.I; }).concat([e.I]);
+  h += '<div class="bloc"><h3>2. Tendance récente</h3><p>' + (p[1] || "") + "</p>" + mini(der) + '<p style="color:var(--txt2);font-size:calc(11px*var(--ts))">Indice avant chacun de ses 15 derniers rendez-vous ; bande grise : zone neutre (−20 à +20).</p></div>';
+  var bs = SAISONS.map(function (s) { return bilanSaison(s.a); }), prec = bs[bs.length - 2];
+  var cmp = b26.note - prec.note;
+  h += '<div class="bloc"><h3>3. Cette saison et les précédentes</h3><p>Cette saison : note moyenne ' + fr(b26.note, 2) + " en " + b26.n + " matchs, " + (Math.abs(cmp) < .05 ? "comme" : cmp > 0 ? "mieux que" : "moins bien que") + " la saison dernière (" + fr(prec.note, 2) + "). Il a abordé " + (b26.c[3] + b26.c[4]) + " matchs en forme et " + (b26.c[0] + b26.c[1]) + " en méforme.</p>"
+    + '<table class="t"><tr><th>Saison</th><th>Club</th><th>M.</th><th>Note</th><th>Forme</th></tr>' + bs.slice().reverse().map(function (b) { return "<tr><td>" + saisonFr(b.a) + '</td><td style="text-align:left">' + b.club + "</td><td>" + b.n + "</td><td>" + fr(b.note, 2) + '</td><td style="width:34%">' + pile(b) + "</td></tr>"; }).join("") + "</table></div>";
+  h += '<div class="bloc"><h3>4. Pics et creux de carrière</h3>' + PERIODES.slice(0, 6).map(function (x) {
+    return '<div class="per" data-a="' + x.a + '">' + fleche(x.g > 0 ? (x.I >= 50 ? 4 : 3) : (x.I <= -50 ? 0 : 1), 2, 28) + '<div class="tx"><b>' + (x.g > 0 ? "Très bonne période" : "Sous-performance") + " · " + dateFr(x.debut, true) + " – " + dateFr(x.finT, true) + "</b><small>" + x.club + " · " + x.n + " matchs de suite · indice moyen " + signe(Math.round(x.I)) + " · note " + fr(x.note, 2) + "</small></div></div>";
+  }).join("") + "</div>";
+  var chg = 0, def = 0, neutre = 0; SERIE.forEach(function (x, i) { if (x.niv !== null) { def++; if (x.niv === 2) neutre++; if (i && SERIE[i - 1].niv !== null && SERIE[i - 1].niv !== x.niv) chg++; } });
+  h += '<div class="bloc"><h3>5. Régularité</h3><p>Sur sa carrière connue, il aborde ' + Math.round(100 * neutre / def) + " % de ses matchs dans sa forme habituelle. Sa flèche change en moyenne tous les " + fr(def / Math.max(1, chg), 1) + " matchs." + (neutre / def > .5 ? " C'est un joueur régulier." : " Ses périodes hautes et basses sont marquées.") + "</p></div>";
+  var tit = e.rec.filter(function (r) { return r.m.tit; }).length, titHab = SERIE.slice(-48, -8).filter(function (x) { return x.m.tit; }).length / Math.max(1, SERIE.slice(-48, -8).length);
+  h += '<div class="bloc"><h3>6. Rôle et temps de jeu</h3><p>Titulaire ' + tit + " fois sur ses " + e.nb + " derniers matchs (" + e.mn + " minutes), contre " + Math.round(100 * titHab) + " % de titularisations d'habitude. " + (tit / e.nb >= titHab - .15 ? "Son rôle n'a pas changé." : "Il joue moins qu'à l'habitude.") + "</p></div>";
+  var br = e.rec.reduce(function (s, r) { return s + r.m.buts; }, 0), pr = e.rec.reduce(function (s, r) { return s + r.m.passes; }, 0), av = SERIE.slice(-48, -8), bh = av.reduce(function (s, x) { return s + x.m.buts; }, 0) / av.length * e.nb, ph = av.reduce(function (s, x) { return s + x.m.passes; }, 0) / av.length * e.nb;
+  h += '<div class="bloc"><h3>7. En chiffres</h3><table class="t"><tr><th></th><th>' + e.nb + " derniers matchs</th><th>D'habitude, sur " + e.nb + " matchs</th></tr><tr><td>Note moyenne</td><td>" + fr(e.noteRec, 2) + "</td><td>" + fr(e.noteBase, 2) + "</td></tr><tr><td>Buts</td><td>" + br + "</td><td>" + fr(bh, 1) + "</td></tr><tr><td>Passes décisives</td><td>" + pr + "</td><td>" + fr(ph, 1) + "</td></tr><tr><td>Minutes</td><td>" + e.mn + "</td><td>–</td></tr></table></div>";
+  h += '<div class="bloc"><h3>8. Ce que l\'analyse ne dit pas</h3><p style="color:var(--txt2)">La forme compare le joueur à lui-même : une flèche vers le bas ne veut pas dire qu\'il est mauvais, mais qu\'il joue moins bien qu\'à son habitude. Elle décrit le passé récent ; elle ne prédit pas le prochain match. ' + (p[3] || "") + "</p></div>";
+  $("analyse").innerHTML = h;
+  Array.prototype.forEach.call($("analyse").querySelectorAll(".per"), function (el) { el.onclick = function () { selSaison = +el.dataset.a; aller("carriere"); }; });
+}
+
+/* ============ 5. carrière ============ */
+var selSaison = "tout", ptsCourbe = [];
+function rendrePuces() {
+  var h = '<button data-s="tout"' + (selSaison === "tout" ? ' class="on"' : "") + ">Carrière</button>";
+  SAISONS.forEach(function (s) { h += '<button data-s="' + s.a + '"' + (selSaison === s.a ? ' class="on"' : "") + ">" + saisonFr(s.a) + "</button>"; });
+  $("pucesSaison").innerHTML = h;
+  Array.prototype.forEach.call($("pucesSaison").children, function (b) { b.onclick = function () { selSaison = b.dataset.s === "tout" ? "tout" : +b.dataset.s; rendreCarriere(); }; });
+}
+function couleurNiv(n) { return n === null ? "#7d8994" : "var(--f" + n + ")"; }
+function rendreCourbe() {
+  var W = 380, H = 230, g = 8, d = 30, ht = 16, bs = 24, es = serieDe(selSaison), tout = selSaison === "tout";
+  var t0 = es[0].m.t, t1 = Math.max(es[es.length - 1].m.t, tout ? PROCHAIN : 0);
+  function x(e, i) { return tout ? g + (e.m.t - t0) / (t1 - t0) * (W - g - d) : g + 10 + i * (W - g - d - 20) / Math.max(1, es.length - 1); }
+  function xt(t) { return g + (t - t0) / (t1 - t0) * (W - g - d); }
+  function y(v) { return ht + (100 - v) / 200 * (H - ht - bs); }
+  var h = "", zones = [[50, 100, 4], [20, 50, 3], [-20, 20, 2], [-50, -20, 1], [-100, -50, 0]];
+  zones.forEach(function (z) {
+    h += '<rect x="' + g + '" y="' + y(z[1]) + '" width="' + (W - g - d) + '" height="' + (y(z[0]) - y(z[1])) + '" fill="var(--f' + z[2] + ')" opacity="' + (z[2] === 2 ? ".05" : ".10") + '"/>';
+    h += '<g transform="translate(' + (W - d + 7) + "," + ((y(z[0]) + y(z[1])) / 2 - 8) + ') scale(.67)"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="none" stroke="var(--f' + z[2] + ')" stroke-width="1.5"/><polygon fill="var(--f' + z[2] + ')" transform="rotate(' + ANGLE[z[2]] + ' 12 12)" points="4.5,10.2 12.6,10.2 12.6,6 19.8,12 12.6,18 12.6,13.8 4.5,13.8"/></g>';
+  });
+  h += '<line x1="' + g + '" x2="' + (W - d) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#55616d" stroke-dasharray="3 3"/>';
+  if (tout) {
+    SAISONS.forEach(function (s, k) {
+      var a = Date.UTC(s.a, 6, 1), b = Date.UTC(s.a + 1, 6, 1), xa = Math.max(g, xt(a)), xb = Math.min(W - d, xt(b));
+      if (k) h += '<line x1="' + xa + '" x2="' + xa + '" y1="' + ht + '" y2="' + (H - bs) + '" stroke="#2c3846"/>';
+      h += '<text x="' + ((xa + xb) / 2) + '" y="' + (H - 8) + '" fill="#93a1ad" font-size="9" text-anchor="middle">' + String(s.a).slice(2) + "-" + String(s.a + 1).slice(2) + "</text>";
+      if (k && s.club !== SAISONS[k - 1].club) h += '<line x1="' + xa + '" x2="' + xa + '" y1="' + ht + '" y2="' + (H - bs) + '" stroke="#f5a623" stroke-dasharray="4 3"/><text x="' + (xa + 3) + '" y="' + (ht + 22) + '" fill="#f5a623" font-size="9">Transfert : ' + s.club + "</text>";
+    });
+    PERIODES.slice(0, 6).forEach(function (p, k) {
+      var xa = xt(p.debut), xb = xt(p.finT);
+      h += '<rect x="' + xa + '" y="' + ht + '" width="' + Math.max(3, xb - xa) + '" height="' + (H - ht - bs) + '" fill="var(--f' + (p.g > 0 ? 4 : 0) + ')" opacity=".16"/><text x="' + ((xa + xb) / 2) + '" y="' + (p.g > 0 ? ht - 4 : H - bs - 4) + '" fill="var(--f' + (p.g > 0 ? 4 : 0) + ')" font-size="9" font-weight="700" text-anchor="middle">' + (p.g > 0 ? "pic" : "creux") + "</text>";
+    });
+  } else {
+    h += '<text x="' + g + '" y="' + (H - 8) + '" fill="#93a1ad" font-size="9">' + dateFr(t0) + '</text><text x="' + (W - d) + '" y="' + (H - 8) + '" fill="#93a1ad" font-size="9" text-anchor="end">' + dateFr(es[es.length - 1].m.t) + "</text>";
+  }
+  ptsCourbe = [];
+  var precP = null;
+  es.forEach(function (e, i) {
+    var px = x(e, i);
+    if (e.ind) {
+      ptsCourbe.push({ x: px, y: y(0), e: e });
+      if (!tout) h += '<circle cx="' + px + '" cy="' + y(0) + '" r="3" fill="none" stroke="#7d8994" stroke-dasharray="1.5 2"/>';
+      if (precP && joursUtiles(precP.e.m.t, e.m.t) > JOURS_RECENTS) h += '<rect x="' + precP.x + '" y="' + ht + '" width="' + (px - precP.x) + '" height="' + (H - ht - bs) + '" fill="url(#hach)" opacity=".5"/><text x="' + ((precP.x + px) / 2) + '" y="' + (ht + 10) + '" fill="#93a1ad" font-size="9" text-anchor="middle">absence</text>';
+      precP = null; return;
+    }
+    var p = { x: px, y: y(e.I), e: e }; ptsCourbe.push(p);
+    if (precP) h += '<line x1="' + precP.x.toFixed(1) + '" y1="' + precP.y.toFixed(1) + '" x2="' + p.x.toFixed(1) + '" y2="' + p.y.toFixed(1) + '" stroke="' + (e.conf === 0 ? "#7d8994" : "#e8eef2") + '" stroke-width="' + (tout ? 1.6 : 2) + '"' + (e.conf === 0 ? ' stroke-dasharray="3 3"' : "") + ' stroke-linecap="round"/>';
+    if (!tout) h += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.6" fill="' + couleurNiv(e.niv) + '" stroke="#0e141a"/>';
+    precP = p;
+  });
+  if ((tout || selSaison === 2026) && !ACTUEL.ind) {
+    var xa = tout ? xt(PROCHAIN) : W - d - 2, pa = { x: xa, y: y(ACTUEL.I), e: ACTUEL, actuel: true }; ptsCourbe.push(pa);
+    if (precP) h += '<line x1="' + precP.x + '" y1="' + precP.y + '" x2="' + pa.x + '" y2="' + pa.y + '" stroke="#e8eef2" stroke-width="2"/>';
+    h += '<circle cx="' + pa.x + '" cy="' + pa.y + '" r="5" fill="' + couleurNiv(ACTUEL.niv) + '" stroke="#fff" stroke-width="1.5"/>';
+  }
+  h = '<defs><pattern id="hach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#55616d" stroke-width="2"/></pattern></defs>' + h + '<g id="curseur"></g>';
+  $("courbe").innerHTML = h;
+  montrer(ptsCourbe[ptsCourbe.length - 1]);
+}
+function montrer(p) {
+  if (!p) return;
+  var e = p.e, H = 230;
+  $("curseur").innerHTML = '<line x1="' + p.x + '" x2="' + p.x + '" y1="16" y2="' + (H - 24) + '" stroke="#fff" opacity=".5"/><circle cx="' + p.x + '" cy="' + p.y + '" r="5.5" fill="none" stroke="#fff" stroke-width="2"/>';
+  var etat = e.ind ? fleche(null, 0, 22) + " <b>Indéterminé</b> <small>(" + (e.nb < 2 ? "moins de 2 matchs dans les 75 jours précédents" : "moins de 90 minutes récentes") + ")</small>"
+    : fleche(e.niv, e.conf, 22) + " <b>" + LIB[e.niv] + "</b> · indice " + signe(e.I) + " <small>· confiance " + LIBC[e.conf] + " · " + e.nb + " matchs récents</small>";
+  if (p.actuel) { $("detail").innerHTML = "<b>Aujourd'hui</b> <small>· avant FC Exemple – AS Maquette du 19 déc. 2026</small><br>" + etat; return; }
+  var m = e.m;
+  $("detail").innerHTML = "<b>" + dateFr(m.t) + "</b> · " + (m.dom ? m.club + " " + m.bp + " – " + m.bc + " " + m.adv : m.adv + " " + m.bc + " – " + m.bp + " " + m.club) + " <small>· " + m.lig + "</small><br><small>Avant ce match :</small> " + etat
+    + "<br><small>Ce match (compté seulement pour les suivants) : " + m.min + " min · note " + fr(m.note) + (m.buts ? " · " + m.buts + " but" : "") + (m.passes ? " · " + m.passes + " passe décisive" : "") + "</small>";
+}
+(function () {
+  var svg = $("courbe");
+  function viser(ev) {
+    var r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * 380, best = null, bd = 1e9;
+    ptsCourbe.forEach(function (p) { var dd = Math.abs(p.x - px); if (dd < bd) { bd = dd; best = p; } });
+    montrer(best);
+  }
+  svg.addEventListener("pointerdown", viser); svg.addEventListener("pointermove", function (ev) { if (ev.pointerType === "mouse" || ev.buttons || ev.pressure > 0) viser(ev); });
+})();
+function rendreCarriere() {
+  rendrePuces(); rendreCourbe();
+  $("parSaison").innerHTML = SAISONS.slice().reverse().map(function (s) { var b = bilanSaison(s.a); return '<div class="sai" data-a="' + s.a + '"><span class="a">' + saisonFr(s.a) + '</span><span class="c">' + b.club + "</span>" + pile(b) + '<span class="n">' + fr(b.note, 2) + "</span></div>"; }).join("");
+  Array.prototype.forEach.call($("parSaison").children, function (el) { el.onclick = function () { selSaison = +el.dataset.a; rendreCarriere(); window.scrollTo(0, 0); }; });
+  var ps = PERIODES.filter(function (p) { return selSaison === "tout" || p.a === selSaison; }).slice(0, 6);
+  $("periodes").innerHTML = ps.length ? ps.map(function (x) {
+    return '<div class="per" data-a="' + x.a + '">' + fleche(x.g > 0 ? (x.I >= 50 ? 4 : 3) : (x.I <= -50 ? 0 : 1), 2, 28) + '<div class="tx"><b>' + (x.g > 0 ? "Très bonne période" : "Sous-performance") + "</b><small>" + dateFr(x.debut, true) + " – " + dateFr(x.finT, true) + " · " + x.club + " · " + x.n + " matchs · indice moyen " + signe(Math.round(x.I)) + " · note " + fr(x.note, 2) + "</small></div></div>";
+  }).join("") : '<p style="color:var(--txt2)">Aucune période d\'au moins 5 matchs de suite en forme ou en méforme cette saison.</p>';
+  Array.prototype.forEach.call($("periodes").querySelectorAll(".per"), function (el) { el.onclick = function () { selSaison = +el.dataset.a; rendreCarriere(); window.scrollTo(0, 0); }; });
+}
+
+/* ============ 6. calcul ============ */
+function rendreCalcul() {
+  var e = ACTUEL, h = '<table class="t"><tr><th>Match</th><th>Min.</th><th>Note</th><th>Poids</th></tr>';
+  e.rec.forEach(function (r) { h += "<tr><td>" + dateFr(r.m.t) + " · " + r.m.adv + "</td><td>" + r.m.min + "</td><td>" + fr(r.m.note) + "</td><td>" + fr(r.w, 2) + "</td></tr>"; });
+  h += "</table><p>Niveau récent : note " + fr(e.noteRec, 2) + " · niveau habituel : " + fr(e.noteBase, 2) + " (" + e.nbb + " matchs d'avant) · fiabilité " + fr(e.fi, 2) + '</p><div class="formeT">' + fleche(e.niv, e.conf, 40) + '<div><div class="lib">Indice ' + signe(e.I) + " : " + LIB[e.niv].toLowerCase() + "</div><small>confiance " + LIBC[e.conf] + "</small></div></div>";
+  $("calcEx").innerHTML = h;
+  var z = [[-100, -50, 0], [-50, -20, 1], [-20, 20, 2], [20, 50, 3], [50, 100, 4]], ec = "";
+  z.forEach(function (s) { var a = (s[0] + 100) / 2, b = (s[1] + 100) / 2; ec += '<div class="z" style="left:' + a + "%;width:" + (b - a) + "%;background:var(--f" + s[2] + ');opacity:.75"></div><span style="position:absolute;left:' + ((a + b) / 2) + '%;top:-8px;transform:translateX(-50%)">' + fleche(s[2], 2, 18) + "</span>"; });
+  [-100, -50, -20, 20, 50, 100].forEach(function (v) { ec += '<span class="g" style="left:' + (v + 100) / 2 + '%">' + signe(v) + "</span>"; });
+  ec += '<div class="m" style="left:' + (e.I + 100) / 2 + '%" title="Indice de l\'exemple"></div>';
+  $("echelle").innerHTML = ec;
+  var c = [[fleche(3, 2, 30), "Haute", "Au moins 4 matchs et 270 minutes dans les 75 derniers jours, et 10 matchs d'historique"], [fleche(3, 1, 30), "Moyenne", "Au moins 3 matchs et 180 minutes récentes, et 5 matchs d'historique : même flèche, la fiche le précise"], [fleche(3, 0, 30), "Faible", "2 matchs ou peu de minutes, ou seulement des feuilles de match : flèche grisée en pointillé"], [fleche(null, 0, 30), "Indéterminé", "Moins de 2 matchs ou de 90 minutes récentes, retour d'une longue absence, ou aucune donnée de match"]];
+  $("confiance").innerHTML = c.map(function (x) { return x[0] + "<div><b>" + x[1] + "</b><small>" + x[2] + "</small></div>"; }).join("");
+}
+
+/* ============ navigation ============ */
+var VUES = [["effectif", "1 · Effectif"], ["avant", "2 · Avant-match"], ["fiche", "3 · Fiche joueur"], ["analyse", "4 · Analyse complète"], ["carriere", "5 · Carrière"], ["calcul", "6 · Calcul"]];
+function aller(v) {
+  VUES.forEach(function (x) { $("v-" + x[0]).classList.toggle("on", x[0] === v); });
+  Array.prototype.forEach.call($("vues").children, function (b) { b.classList.toggle("on", b.dataset.v === v); });
+  if (v === "carriere") rendreCarriere();
+  window.scrollTo(0, 0);
+}
+$("vues").innerHTML = VUES.map(function (x, i) { return '<button data-v="' + x[0] + '"' + (i ? "" : ' class="on"') + ">" + x[1] + "</button>"; }).join("");
+Array.prototype.forEach.call($("vues").children, function (b) { b.onclick = function () { aller(b.dataset.v); }; });
+Array.prototype.forEach.call(document.querySelectorAll(".regl button"), function (b) {
+  b.onclick = function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.regl button[data-r="' + b.dataset.r + '"]'), function (o) { o.classList.toggle("on", o === b); if (o.dataset.v) $("tel").classList.remove(o.dataset.v); });
+    if (b.dataset.v) $("tel").classList.add(b.dataset.v);
+  };
+});
+function segment(id, attr, fn) { Array.prototype.forEach.call($(id).children, function (b) { b.onclick = function () { Array.prototype.forEach.call($(id).children, function (o) { o.classList.toggle("on", o === b); }); fn(b.dataset[attr]); }; }); }
+segment("triEff", "t", function (v) { triEff = v; rendreEffectif(); });
+segment("segMatch", "m", function (v) { modeMatch = v; rendreAvant(); });
+segment("segCote", "c", function (v) { cote = v; rendreAvant(); });
+rendreEffectif(); rendreLegende(); rendreAvant(); rendreFiche(); rendreAnalyse(); rendreCarriere(); rendreCalcul();
+</script>
+</body>
+</html>
